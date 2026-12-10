@@ -10,8 +10,9 @@ The studio app for 360 BC The Brand Club. Admins assign creative jobs, designers
 | Phase | State |
 |---|---|
 | 0 · Blueprint | Approved |
-| 1 · Repo + UI shell | **In review**: clickable screens with sample data |
-| 2 · Database + backend design | Next |
+| 1 · Repo + UI shell | Approved: clickable screens with sample data |
+| 2 · Database + backend design | **In review**: [docs/PHASE2_DATA_AND_API.md](docs/PHASE2_DATA_AND_API.md) |
+| 3 · Backend + login | Next |
 
 ## Run the preview (Phase 1)
 
