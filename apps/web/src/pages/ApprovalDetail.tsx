@@ -186,7 +186,7 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
               <dt>Assigned</dt><dd>{job.assignedAt} by {job.assignedBy}</dd>
               <dt>Deadline</dt><dd style={job.dueToday ? { fontWeight: 600, color: 'var(--accent-text)' } : undefined}>{job.due}</dd>
               <dt>Time spent</dt><dd>{job.timeSpent}</dd>
-              <dt>Saves to</dt><dd><span className="path" style={{ fontSize: 12 }}>{nasPath(job.client, job.title, job.createdAt, ver)}</span></dd>
+              <dt>Saves to</dt><dd><span className="path" style={{ fontSize: 12 }}>{nasPath(job.client, job.assigneeName, job.title, job.createdAt, ver)}</span></dd>
             </dl>
           </div>
 

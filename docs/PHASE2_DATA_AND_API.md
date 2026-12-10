@@ -97,7 +97,7 @@ Every table has `id` (UUID), `created_at` and `updated_at`. Tables marked **soft
 | `studio_settings` (one row) | timezone (`Asia/Kolkata`), work_days (Mon–Sat), day_start (10:00), day_end (20:00), weekly_target (178), rating_weights | Super Admin edits these in Settings |
 | `calendar_days` | date, kind (`holiday` / `extended`), start, end, note, set_by_id | Holidays, early starts and 24-hour rush days |
 | `notifications` | user_id, type, job_id, title, body, read_at | The bell icon; also pushed live |
-| `reports` · soft delete | client_id, period_start, period_end, stage (`draft` / `admin_review` / `superadmin_review` / `approved` / `sent`), pdf_file_id, pptx_file_id, created_by_id, sent_at | Same approval chain as creatives (Phase 6) |
+| `reports` · soft delete | client_id, **author_id** (the designer/editor), **month**, stage (`draft` / `admin_review` / `superadmin_review` / `approved` / `sent`), items (ordered jobs + captions), summary, round, pdf_file_id, pptx_file_id, sent_at, row_version. **Unique per client + author + month** | Decided 10 Dec 2026: each employee makes one report per client per month of their own creatives; Admin → Super Admin approve (Phase 6) |
 | `performance_snapshots` | user_id, week_start, delivered, avg_work_minutes, first_time_pct, on_time_pct, avg_rounds, rating | Saved every night so past weeks never change and stats load fast |
 
 **Indexes** (checklist 011): jobs by `(stage)`, `(assignee_id, stage)`, `(client_id, created_at)`, `(due_at)`; reviews by `(job_id, created_at)`; events by `(job_id, created_at)`; time entries by `(user_id, started_at)`.
@@ -152,6 +152,14 @@ The Assign form offers "in N working hours" and "exact date and time".
 
 ---
 
+### 3.5 Monthly client reports (decided 10 Dec 2026)
+
+- **Who makes them:** only designers and editors (members). One report per **employee + client + month**, showing that employee's creatives for that client that month. If Hem and Vicky both worked for G Square in December, G Square gets two December reports.
+- **What goes in:** by default the employee's jobs for that client that the client approved in that month, in date order, using the final approved version. The employee can reorder, drop a creative, add a caption per creative and a short summary.
+- **Flow:** Draft (author edits) → Admin review → Super Admin review → Approved → Sent (Admin records it was sent). "Changes" returns it to the author as a new round with a note, exactly like creatives. Admins and the Super Admin can see and approve every report but can't create or edit one.
+- **Output:** PDF and PPTX from the same template in the client's brand colours, saved to `Studio/<Year>/<MM-Mon>/<Client>/<Employee>/Report/`.
+- **Reminder:** on the last working day of the month each employee sees which clients still need a report from them.
+
 ## 4. Statistics and ratings: exact definitions
 
 | Measure | Definition |
@@ -178,17 +186,19 @@ A person with fewer than 3 delivered jobs that week shows "Not enough jobs yet" 
 
 ## 5. Files on the NAS
 
-Folder tree, created by the server when a job is assigned (as approved in the blueprint):
+Folder tree, created by the server when a job is assigned (Year / Month / Client / Employee, decided 10 Dec 2026):
 
 ```
-Studio/Clients/<Client>/<Year>/<MM-Mon>/<DD · Job title>/
-  01-Brief/  02-Working/  03-Versions/v1/ v2/…  04-Approved/  05-Report/
+Studio/<Year>/<MM-Mon>/<Client>/<Employee>/<DD-Job-title>/
+  01-Brief/  02-Working/  03-Versions/v1/ v2/…  04-Approved/
+Studio/<Year>/<MM-Mon>/<Client>/<Employee>/Report/<Employee>-<Client>-<Mon-Year>.pdf / .pptx
 ```
 
 - **Uploads** stream from the app to the server, which writes them into `03-Versions/vN/` and makes a small preview (JPG for images and PDFs, a still frame for videos). Limit 2 GB per file. Allowed: PSD, AI, PDF, JPG, PNG, TIFF, MP4, MOV. The type is checked from the file's contents, not just its name (checklist 040).
 - **Big working files** (PSD/AI/PRPROJ) stay in `02-Working`, where designers save them straight from Photoshop, Illustrator or Premiere over the network share. The app links to them; it doesn't copy them.
 - File and folder names are cleaned by the server (no `..`, no special characters), so nobody can write outside the job folder (checklist 086).
 - The app never deletes files on the NAS. Cancelled jobs keep their folders.
+- **Reassigned jobs** move to the new person's folder (same client and month); the move is logged in the job's activity. A reassigned job's files therefore count in the new person's monthly report.
 
 ---
 
@@ -244,7 +254,7 @@ All addresses start with `/api/v1`. Data is JSON. Sign-in uses a secure cookie (
 | `GET /stats/studio?period=` | Admin, SA | Dashboard and overview numbers |
 | `GET /stats/people?period=` | Admin, SA | Team table and ratings |
 | `GET /stats/me?period=` | members | Own stats only |
-| `GET /reports` · `POST /reports` · `POST /reports/:id/approve` · `/request-changes` · `/mark-sent` | Admin, SA | Phase 6 |
+| `GET /reports` (members: own; staff: all) · `POST /reports` (member, for a client + month with their own work) · `PATCH /reports/:id` (author, while draft or changes) · `POST /reports/:id/submit` (author) · `/approve` · `/request-changes` (Admin, then SA) · `/mark-sent` (Admin) | as listed | Phase 6 |
 | `GET /audit?from=&to=&actor=` | SA | Security log |
 | `GET /health` | system | For the uptime check (checklist 048) |
 

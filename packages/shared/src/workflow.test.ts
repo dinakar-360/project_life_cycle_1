@@ -1,7 +1,7 @@
 // Every row of the Phase 2 transition table (section 3.1).
 import { describe, expect, it } from 'vitest';
 import type { Stage } from './types';
-import { canView, decide, type Action, type Actor } from './workflow';
+import { canView, decide, nasPath, reportPath, type Action, type Actor } from './workflow';
 
 const SA: Actor = { id: 'sa', role: 'super_admin' };
 const ADMIN: Actor = { id: 'admin', role: 'admin' };
@@ -73,5 +73,22 @@ describe('canView', () => {
     expect(canView(SA, job('assigned'))).toBe(true);
     expect(canView(HEM, job('assigned'))).toBe(true);
     expect(canView(OTHER, job('assigned'))).toBe(false);
+  });
+});
+
+describe('NAS folders (Year / Month / Client / Employee)', () => {
+  // 9 Dec 2026, 4:03 PM India time
+  const created = new Date('2026-12-09T10:33:00Z');
+  it('files a job version under year, month, client, then employee', () => {
+    expect(nasPath('RLD', 'Hem', 'Digital zone flyer', created, 2)).toBe('NAS / 2026 / 12-Dec / RLD / Hem / 09-Digital-zone-flyer / 03-Versions / v2');
+  });
+  it('uses the India date, not UTC, near midnight', () => {
+    expect(nasPath('GT', 'David', 'Post', new Date('2026-12-31T19:00:00Z'), 1)).toMatch(/^NAS \/ 2027 \/ 01-Jan \/ GT \/ David \/ 01-Post/);
+  });
+  it('names one report per employee, client and month', () => {
+    expect(reportPath('G Square', 'Hem', created, 'pdf')).toBe('NAS / 2026 / 12-Dec / G-Square / Hem / Report / Hem-G-Square-Dec-2026.pdf');
+  });
+  it('keeps unsafe client names inside the folder', () => {
+    expect(nasPath('../../etc', '../root', 'x', created, 1)).not.toContain('..');
   });
 });

@@ -30,7 +30,6 @@ export function SuperAdminHome() {
         summary={`${finals.length} creative${finals.length === 1 ? '' : 's'} wait${finals.length === 1 ? 's' : ''} for your final approval. Studio figures below are samples until Phase 5.`}
         actions={<>
           <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" onClick={() => toast('Reports (PDF and PPT) arrive in Phase 6.')}><Icon name="reports" size={16} />Export report</button>
-          <span aria-label="Super Admin"><Avatar name="Studio head" size="lg" /></span>
         </>}
       />
       <div className="toolbar">

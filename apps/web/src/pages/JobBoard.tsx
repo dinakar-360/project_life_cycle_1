@@ -11,7 +11,7 @@ import { BOARD_COLUMNS, isStaff } from '@cycle360/shared';
 import { isOpen, shortDate, todayLabel } from '../lib/present';
 
 type View = 'board' | 'list' | 'timeline';
-type Scope = 'ongoing' | 'done' | 'cancelled';
+type Scope = 'ongoing' | 'done' | 'cancelled' | 'all';
 
 export function JobBoard() {
   const user = useUser();
@@ -24,17 +24,19 @@ export function JobBoard() {
   const view = (params.get('view') as View) || 'board';
   const scope = (params.get('scope') as Scope) || 'ongoing';
   const who = params.get('who') || 'all';
+  const q = (params.get('q') || '').trim().toLowerCase();
   const setParam = (k: string, v: string) => setParams((p) => { p.set(k, v); return p; }, { replace: true });
 
   const mine = staff ? jobs : jobs.filter((j) => j.assigneeId === user.id);
   // Past days show the jobs assigned that day (like one tab of the old daily sheet); Today shows everything open.
   const days = [...new Set(mine.map((j) => shortDate(j.createdAt)))].filter((d) => d !== shortDate(new Date())).slice(-4);
   const byDay = day === 'today' ? mine : mine.filter((j) => shortDate(j.createdAt) === day);
-  const filtered = who === 'all' ? byDay : byDay.filter((j) => j.assigneeId === who);
+  const byWho = who === 'all' ? byDay : byDay.filter((j) => j.assigneeId === who);
+  const filtered = q ? byWho.filter((j) => `${j.client} ${j.title} ${j.assigneeName} ${j.type}`.toLowerCase().includes(q)) : byWho;
   const open = filtered.filter(isOpen);
   const rush = open.filter((j) => j.priority === 'rush').length;
   const cycle = open.filter((j) => j.stage === 'changes').length;
-  const listJobs = scope === 'ongoing' ? open : filtered.filter((j) => j.stage === (scope === 'done' ? 'approved' : 'cancelled'));
+  const listJobs = scope === 'all' ? filtered : scope === 'ongoing' ? open : filtered.filter((j) => j.stage === (scope === 'done' ? 'approved' : 'cancelled'));
 
   return (
     <>
@@ -81,24 +83,26 @@ export function JobBoard() {
       {view === 'list' && (
         <div className="bc-glass panel--list">
           <div className="panel__head">
-            <div><div className="lbl">List</div><h2 className="h2" style={{ marginTop: 4 }}>{listJobs.length} jobs</h2></div>
+            <div><div className="lbl">{q ? `Search · “${params.get('q')}”` : 'List'}</div><h2 className="h2" style={{ marginTop: 4 }}>{listJobs.length} job{listJobs.length === 1 ? '' : 's'}</h2>
+              {q && <button type="button" className="link-btn" style={{ marginTop: 6 }} onClick={() => setParams((p) => { p.delete('q'); return p; }, { replace: true })}>Clear search</button>}</div>
             <Seg label="Projects" value={scope} onChange={(v) => setParam('scope', v)} options={[
+              { value: 'all', label: `All · ${filtered.length}` },
               { value: 'ongoing', label: `Ongoing · ${open.length}` },
               { value: 'done', label: `Done · ${filtered.filter((j) => j.stage === 'approved').length}` },
               { value: 'cancelled', label: `Cancelled · ${filtered.filter((j) => j.stage === 'cancelled').length}` },
             ]} />
           </div>
           <div className="table-wrap">
-            <table className="table table--pad">
+            <table className="table table--pad table--cards">
               <thead><tr><th>Job</th><th>Assigned to</th><th>Stage</th><th>Round</th><th>Deadline</th></tr></thead>
               <tbody>
                 {listJobs.map((j) => (
                   <tr key={j.id}>
                     <td><Link to={`/approvals/${j.id}`} className="person" style={{ textDecoration: 'none' }}><Tile kind={j.kind} /><span><b>{j.client}</b> · {j.title}<br /><span className="caption">{j.type}</span></span></Link></td>
-                    <td>{j.assigneeName}</td>
-                    <td><JobBadge job={j} /></td>
-                    <td>{j.round}</td>
-                    <td className={j.dueToday ? 'accent-text' : undefined} style={{ fontWeight: j.dueToday ? 600 : 400 }}>{j.due}</td>
+                    <td data-label="Assigned to">{j.assigneeName}</td>
+                    <td data-label="Stage"><JobBadge job={j} /></td>
+                    <td data-label="Round">{j.round}</td>
+                    <td data-label="Deadline" className={j.dueToday ? 'accent-text' : undefined} style={{ fontWeight: j.dueToday ? 600 : 400 }}>{j.due}</td>
                   </tr>
                 ))}
               </tbody>

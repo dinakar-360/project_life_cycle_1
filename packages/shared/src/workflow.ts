@@ -174,11 +174,25 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** Safe folder name: letters, numbers and dashes only (no "..", no slashes). */
 export const folderSafe = (s: string) => s.normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'untitled';
 
-/** NAS path for a job version, as agreed in the blueprint. `created` is the job's creation date in India time. */
-export function nasPath(client: string, title: string, created: Date, version: number): string {
-  const ist = new Date(created.getTime() + IST_OFFSET_MS);
-  const m = `${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${MONTHS[ist.getUTCMonth()]}`;
-  return `NAS / Clients / ${folderSafe(client)} / ${ist.getUTCFullYear()} / ${m} / ${folderSafe(title)} / v${version}`;
+/** "2026 / 12-Dec" for a moment, in India time. */
+function yearMonth(d: Date) {
+  const ist = new Date(d.getTime() + IST_OFFSET_MS);
+  return { year: ist.getUTCFullYear(), month: `${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${MONTHS[ist.getUTCMonth()]}`, day: String(ist.getUTCDate()).padStart(2, '0'), label: `${MONTHS[ist.getUTCMonth()]} ${ist.getUTCFullYear()}` };
+}
+
+/**
+ * NAS folder for a job version: Year / Month / Client / Employee / DD-Job / 03-Versions / vN (decided 10 Dec 2026).
+ * `created` is when the job was assigned; `employee` is the current assignee (a reassigned job moves with the person).
+ */
+export function nasPath(client: string, employee: string, title: string, created: Date, version: number): string {
+  const p = yearMonth(created);
+  return `NAS / ${p.year} / ${p.month} / ${folderSafe(client)} / ${folderSafe(employee)} / ${p.day}-${folderSafe(title)} / 03-Versions / v${version}`;
+}
+
+/** NAS file for one employee's monthly client report: Year / Month / Client / Employee / Report / Employee-Client-Mon-Year. */
+export function reportPath(client: string, employee: string, month: Date, ext: 'pdf' | 'pptx'): string {
+  const p = yearMonth(month);
+  return `NAS / ${p.year} / ${p.month} / ${folderSafe(client)} / ${folderSafe(employee)} / Report / ${folderSafe(employee)}-${folderSafe(client)}-${folderSafe(p.label)}.${ext}`;
 }
 
 /** India has no daylight saving: IST is always UTC+5:30. */

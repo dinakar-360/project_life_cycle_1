@@ -121,3 +121,17 @@ export function istAt(days: number, hour: number, now = new Date()) {
   const p = ist(now);
   return new Date(Date.UTC(p.y, p.m, p.d + days, hour) - IST_OFFSET_MS);
 }
+
+/** Studio open/closed by India time (Mon–Sat, 10 AM – 8 PM). */
+export function studioStatus(now = new Date()): { open: boolean; text: string } {
+  const p = ist(now);
+  const mins = p.h * 60 + p.min;
+  const workDay = p.wd >= 1 && p.wd <= 6;
+  if (workDay && mins >= 600 && mins < 1200) {
+    const left = 1200 - mins;
+    return { open: true, text: left <= 60 ? `Studio open · closes in ${left} min` : 'Studio open · till 8 PM' };
+  }
+  const opensToday = workDay && mins < 600;
+  const next = opensToday ? 'today' : p.wd === 6 || p.wd === 0 ? 'Monday' : 'tomorrow';
+  return { open: false, text: `Studio closed · opens 10 AM ${next}` };
+}

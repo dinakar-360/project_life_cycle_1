@@ -168,7 +168,7 @@ function UploadPanel({ job }: { job: Job }) {
         {files.length > 0 && <div className="files">{files.map((f, i) => <span key={i} className="bc-badge bc-badge--progress"><Icon name="file" size={12} />{f.name}</span>)}</div>}
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}><span className="muted">Saves to</span><code className="path">{nasPath(job.client, job.title, job.createdAt, n)}</code></div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}><span className="muted">Saves to</span><code className="path">{nasPath(job.client, job.assigneeName, job.title, job.createdAt, n)}</code></div>
       <p className="caption">Files are saved to the NAS from Phase 4. For now Cycle 360 records the version and your note; keep sharing the files the usual way.</p>
       <label htmlFor="vnote" className="field-label">What changed in this version?</label>
       <input id="vnote" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={job.changes ? 'QR code enlarged to 30 mm, address line fixed' : 'First version, 2 options'} />

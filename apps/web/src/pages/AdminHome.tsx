@@ -54,12 +54,9 @@ export function AdminHome() {
     <>
       <PageHead
         live eyebrow={`Live · ${todayLabel()}`} title={greeting()} accent={user.name}
-        summary={<>{waiting.length === 0 ? 'Nothing is waiting for your approval.' : `${waiting.length} creative${waiting.length === 1 ? ' needs' : 's need'} your eye.`}{firstRush && <> {firstRush.client}’s {firstRush.title} is due at {firstRush.due.replace('Today, ', '').replace(':00', '')}.</>}</>}
+        summary={<>{waiting.length === 0 ? 'Nothing is waiting for your approval.' : `${waiting.length} creative${waiting.length === 1 ? ' needs' : 's need'} your eye.`}{firstRush && <> {firstRush.client}’s {firstRush.title} {new Date(firstRush.dto.dueAt) < new Date() ? 'is overdue' : 'is due'} ({firstRush.due.replace('Today, ', '').replace(':00', '')}).</>}</>}
         actions={<>
-          <label className="search bc-glass"><Icon name="search" size={16} /><input type="search" placeholder="Search jobs, clients, people" aria-label="Search" /></label>
-          <button type="button" className="bc-btn bc-btn--secondary icon-btn" aria-label="Notifications (Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
           <button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={() => setAssignOpen(true)}><Icon name="plus" size={16} />New job</button>
-          <span aria-label={`${user.name}, Admin`}><Avatar name={user.name} size="lg" /></span>
         </>}
       />
 
@@ -95,10 +92,10 @@ export function AdminHome() {
           <div className="small muted">{firstRush ? <><Badge tone="urgent">Rush</Badge> {firstRush.client}, {firstRush.due.replace('Today, ', '')}</> : 'No rush jobs today'}</div>
         </div>
         <div className="card bc-glass">
-          <div className="card__top"><div className="lbl">Delivered · week · sample</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
+          <div className="card__top"><div className="lbl">Delivered · week</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{STATS.deliveredWeek}</span><span style={{ marginBottom: 6 }}><Badge tone="approved">{STATS.deliveredDelta} vs last week</Badge></span></div>
           <div className="bar bar--glow" style={{ marginTop: 14 }}><span style={{ width: `${pct}%` }} /></div>
-          <div className="small muted"><b style={{ color: 'var(--ink)' }}>{pct}%</b> of the {STATS.weeklyTarget} weekly target</div>
+          <div className="small muted"><b style={{ color: 'var(--ink)' }}>{pct}%</b> of the {STATS.weeklyTarget} weekly target · <span title="Real figures arrive in Phase 5">sample</span></div>
         </div>
       </section>
 

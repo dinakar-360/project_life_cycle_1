@@ -74,17 +74,18 @@ export function Team() {
       <section className="panel bc-glass">
         <div className="lbl" style={{ marginBottom: 8 }}>People</div>
         {users.map((u) => (
-          <div key={u.id} className="row" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', borderTop: '1px solid var(--line)', opacity: u.isActive ? 1 : 0.55 }}>
+          <div key={u.id} className="person-row" style={{ opacity: u.isActive ? 1 : 0.55 }}>
             <Avatar name={u.name} />
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="person-row__body">
               <div className="body-strong">{u.name} {u.id === me.id && <span className="caption">(you)</span>}</div>
-              <div className="caption">{u.title} · {u.email} · {u.lastLoginAt ? `last sign-in ${shortDate(new Date(u.lastLoginAt))}` : 'never signed in'}</div>
+              <div className="caption">{u.title} · {u.lastLoginAt ? `last sign-in ${shortDate(new Date(u.lastLoginAt))}` : 'never signed in'}</div>
+              <div className="caption ellipsis">{u.email}</div>
             </div>
             <Badge tone={u.role === 'member' ? 'neutral' : 'client'} small>{ROLE_LABEL[u.role]}</Badge>
             {!u.isActive && <Badge tone="cancelled" small>No access</Badge>}
             {u.isActive && u.mustChangePassword && <Badge tone="changes" small>Password pending</Badge>}
             {isSuper && u.id !== me.id && (
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div className="person-row__actions">
                 {u.isActive && <button className="bc-btn bc-btn--ghost bc-btn--sm" onClick={() => reset(u)}>Reset password</button>}
                 <button className="bc-btn bc-btn--secondary bc-btn--sm"
                   onClick={() => (u.isActive && !window.confirm(`Turn off ${u.name}’s access? They’ll be signed out everywhere. Their jobs and history stay.`) ? null

@@ -28,7 +28,7 @@ One internal studio app for 360 BC. The Admin assigns jobs (it replaces the dail
 ```
 
 - Every send-back is a numbered **round** with a note ("Make the QR bigger…") and a new **version** (v1, v2…). That is what feeds the stats: rounds per job, first-time approval %, turnaround.
-- **Reports** go through the same chain: Draft → Admin → Super Admin → Sent to client.
+- **Reports** (decided 10 Dec 2026): each designer or editor builds **one report per client per month** showing what *they* made for that client that month, as PDF and PPT. It goes through the same chain: Draft → Admin → Super Admin → Sent to client. Admins approve reports; they don't create them.
 
 ## 4. Panels: one app, different homes per role
 
@@ -37,8 +37,8 @@ You don't need separate apps. You need **one app with role-based screens**. Ever
 | Role | Home screen (from the design) | Can do |
 |---|---|---|
 | **Super Admin** (company head) | Studio overview (`SuperAdmin`) | Everything; final approval; all stats & ratings; users; settings |
-| **Admin** | Admin dashboard (`Main`), Job board, Approvals | Assign/reassign jobs, set priority & deadline, first approval, record client feedback, team stats, reports |
-| **Designer / Editor / Retoucher** | Designer workspace (`Designer`) | Own jobs, timer, upload versions, see change notes, **own** stats only |
+| **Admin** | Admin dashboard (`Main`), Job board, Approvals | Assign/reassign jobs, set priority & deadline, first approval (creatives and reports), record client feedback, team stats |
+| **Designer / Editor / Retoucher** | Designer workspace (`Designer`) | Own jobs, timer, upload versions, see change notes, **own** stats only, **monthly client reports** of their own creatives |
 | Client (later, optional) | Simple approval link | Approve / request changes on what was sent to them |
 
 The shared "common dashboard" is the Job board: everyone sees the open jobs, but only the people allowed to act get the buttons.
@@ -84,20 +84,24 @@ Matches the path in the approved Designer screen:
 
 ```
 Studio/
-└── Clients/
-    └── RLD/
-        └── 2026/
-            └── 12-Dec/
-                └── 10 · Digital zone flyer/
-                    ├── 01-Brief/          brief, references, client mail screenshots
-                    ├── 02-Working/        PSD / AI / PRPROJ (designers save here)
-                    ├── 03-Versions/
-                    │   ├── v1/            exported JPG/PDF/MP4 sent for review
-                    │   └── v2/
-                    ├── 04-Approved/       final client-approved files
-                    └── 05-Report/         PDF + PPT sent to the client
+└── 2026/
+    └── 12-Dec/
+        └── RLD/
+            ├── Hem/
+            │   ├── 10-Digital-zone-flyer/
+            │   │   ├── 01-Brief/          brief, references, client mail screenshots
+            │   │   ├── 02-Working/        PSD / AI / PRPROJ (designers save here)
+            │   │   ├── 03-Versions/
+            │   │   │   ├── v1/            exported JPG/PDF/MP4 sent for review
+            │   │   │   └── v2/
+            │   │   └── 04-Approved/       final client-approved files
+            │   └── Report/
+            │       ├── Hem-RLD-Dec-2026.pdf     Hem's monthly report for RLD
+            │       └── Hem-RLD-Dec-2026.pptx
+            └── David/
+                └── 12-New-hoardings/ …
 ```
-Sorted by client → year → month → day + job name: it is readable without the app, too.
+Sorted by year → month → client → employee → day + job name (decided 10 Dec 2026). A month's work for a client sits in one folder, with one sub-folder per employee holding their jobs and their report. If a job is reassigned, Cycle 360 moves its folder to the new person; the activity log keeps the history. Files arrive through uploads in Cycle 360, which puts them in the right folder; nobody has to sort by hand.
 
 ## 7. Scheduling, priority, working hours
 
@@ -139,12 +143,12 @@ No chatbots or "agents" in v1: they add cost and complexity before the basics ar
 | Question | What it means | Our recommendation |
 |---|---|---|
 | Who should use the first release? | Pilot group | Super Admin, Admin and **all** designers/editors from day one; it only works if the sheet stops |
-| What do Admin & Super Admin approve? | Approval scope | Every creative version and every client report. Admin first, then Super Admin. Super Admin can mark a client "Admin approval is enough" for small adapts |
+| What do Admin & Super Admin approve? | Approval scope | Every creative version and every monthly client report (reports are made by the designer or editor). Admin first, then Super Admin. Super Admin can mark a client "Admin approval is enough" for small adapts |
 | Who uses it outside the office? | Remote access | Admin + Super Admin (approve from home/phone); designers when working from home |
 | How do designers work with files from home? | Big PSD/AI files | Over the VPN they open the NAS folder like in the office. For slow internet: work locally and upload only the export (JPG/PDF/MP4) to the app |
 | How do staff open it on Windows/macOS? | Install method | Install the Cycle 360 desktop app (.exe / .dmg) once; it updates itself. Browser also works |
 | How do staff reach company systems from home now? | Current setup | **Question for you**: VPN? AnyDesk? Nothing? (see section 13) |
-| How does the first release handle client reports? | Report flow | Generate PDF + PPT in the app, approval chain, then the Admin **downloads and sends** them by mail/WhatsApp as today. Direct sending comes later |
+| How does the first release handle client reports? | Report flow | Each designer/editor generates their monthly report per client (PDF + PPT) in the app; Admin → Super Admin approve; then the Admin **downloads and sends** it by mail/WhatsApp as today. Direct sending comes later |
 | What does it show about employee performance? | Stats scope | Section 8 |
 | Who records client approvals and changes? | Clients don't log in (v1) | The **Admin** records "Client approved" or "Client wants changes" + pastes the feedback. A client approval link can come later |
 | Does this architecture fit? | Sanity check | Yes: one NAS server, one app; no cloud bills |
@@ -160,7 +164,7 @@ No chatbots or "agents" in v1: they add cost and complexity before the basics ar
 | 3 | Backend + login | Working login, roles, users | API in Docker, tested on your NAS |
 | 4 | Core workflow | Jobs, assigning, uploads, NAS folders, approval chain, rounds, live updates, notifications | The app replaces the Google Sheet + WhatsApp |
 | 5 | Stats + ratings | Dashboards from real data | Studio + personal stats |
-| 6 | Reports | Report template **samples** first, then generator | PDF + PPT in client style |
+| 6 | Reports | Report template **samples** first, then generator | Monthly PDF + PPT per employee per client, in client style |
 | 7 | Desktop apps + go-live | Installers, VPN, backups, security check | .exe + .dmg, backup plan tested |
 | 8 | Optional extras | Pick what you want | AI quick assign, client approval link, WhatsApp alerts, phone use |
 

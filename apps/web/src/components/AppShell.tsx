@@ -1,10 +1,15 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+// App frame: side rail (desktop), top bar with search, studio status and the profile menu
+// (where Sign out lives), and a bottom tab bar on phones.
+import { isStaff, ROLE_LABEL, type Role } from '@cycle360/shared';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../assets/logos/360bc-logo-on-dark.png';
 import logoLight from '../assets/logos/360bc-logo-on-light.png';
+import { studioStatus } from '../lib/present';
 import { useSession, useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { isStaff, type Role } from '@cycle360/shared';
 import { Icon, type IconName } from './Icon';
+import { Avatar } from './ui';
 
 export function Blobs() {
   return (
@@ -15,26 +20,25 @@ export function Blobs() {
   );
 }
 
-type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean };
+type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean; short?: string };
 
 const STAFF_NAV: NavDef[] = [
   { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/jobs', label: 'Jobs', icon: 'jobs' },
   { to: '/approvals', label: 'Approvals', icon: 'approvals', count: true },
+  { to: '/team', label: 'Team', icon: 'team' },
   { to: '/clients', label: 'Clients', icon: 'clients' },
   { to: '/stats', label: 'Stats', icon: 'stats' },
-  { to: '/team', label: 'Team', icon: 'team' },
   { to: '/reports', label: 'Reports', icon: 'reports' },
-  { to: '/account', label: 'Account', icon: 'key' },
 ];
 
 const MEMBER_NAV: NavDef[] = [
-  { to: '/', label: 'My work', icon: 'home', end: true },
-  { to: '/jobs', label: 'My jobs', icon: 'jobs' },
+  { to: '/', label: 'My work', icon: 'home', end: true, short: 'Today' },
+  { to: '/jobs', label: 'My jobs', icon: 'jobs', short: 'Jobs' },
   { to: '/upload', label: 'Upload', icon: 'upload' },
-  { to: '/time', label: 'Time log', icon: 'clock' },
-  { to: '/my-stats', label: 'My stats', icon: 'stats' },
-  { to: '/account', label: 'Account', icon: 'key' },
+  { to: '/time', label: 'Time log', icon: 'clock', short: 'Time' },
+  { to: '/my-stats', label: 'My stats', icon: 'stats', short: 'Stats' },
+  { to: '/reports', label: 'Reports', icon: 'reports' },
 ];
 
 export function useApprovalCount(role: Role) {
@@ -44,12 +48,128 @@ export function useApprovalCount(role: Role) {
   return 0;
 }
 
-export function AppShell() {
+/** Closes a popover on outside click or Escape. */
+function useDismiss<T extends HTMLElement>(open: boolean, close: () => void) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open, close]);
+  return ref;
+}
+
+function ProfileMenu() {
   const user = useUser();
   const { theme, toggleTheme, signOut } = useSession();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
+  const out = async () => { setOpen(false); await signOut(); navigate('/login'); };
+
+  return (
+    <div className="menu" ref={ref}>
+      <button type="button" className="profile-btn bc-glass" aria-haspopup="menu" aria-expanded={open} aria-label={`${user.name}, ${ROLE_LABEL[user.role]}. Account menu`} onClick={() => setOpen((o) => !o)}>
+        <Avatar name={user.name} size="md" />
+        <span className="profile-btn__text"><b>{user.name}</b><span>{ROLE_LABEL[user.role]}</span></span>
+        <Icon name="chevronDown" size={12} className="profile-btn__chev" />
+      </button>
+      {open && (
+        <div className="menu__panel bc-glass" role="menu">
+          <div className="menu__who">
+            <Avatar name={user.name} size="lg" />
+            <div style={{ minWidth: 0 }}><b>{user.name}</b><div className="caption ellipsis">{user.email}</div><div className="caption">{user.title}</div></div>
+          </div>
+          <button type="button" role="menuitem" className="menu__item" onClick={() => { setOpen(false); navigate('/account'); }}><Icon name="key" size={16} />Account and password</button>
+          <button type="button" role="menuitemcheckbox" aria-checked={theme === 'dark'} className="menu__item" onClick={toggleTheme}>
+            <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={16} />Dark mode
+            <span className={`switch${theme === 'dark' ? ' on' : ''}`} aria-hidden="true"><i /></span>
+          </button>
+          <hr className="menu__rule" />
+          <button type="button" role="menuitem" className="menu__item menu__item--danger" onClick={out}><Icon name="logout" size={16} />Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopBar() {
+  const user = useUser();
+  const { theme } = useSession();
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState(() => studioStatus());
+  useEffect(() => { const t = window.setInterval(() => setStatus(studioStatus()), 60_000); return () => window.clearInterval(t); }, []);
+
+  function search(e: FormEvent) {
+    e.preventDefault();
+    const term = q.trim();
+    navigate(term ? `/jobs?view=list&scope=all&q=${encodeURIComponent(term)}` : '/jobs');
+  }
+
+  return (
+    <div className="topbar">
+      <img className="topbar__logo" src={theme === 'dark' ? logoDark : logoLight} alt="360 BC The Brand Club" />
+      <form className="search bc-glass" role="search" onSubmit={search}>
+        <Icon name="search" size={16} />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={isStaff(user.role) ? 'Search jobs, clients, people' : 'Search my jobs'} aria-label="Search jobs" />
+      </form>
+      <span className={`studio-chip bc-glass${status.open ? ' open' : ''}`} title="Studio hours: Mon – Sat, 10 AM – 8 PM">
+        <span className="studio-chip__dot" aria-hidden="true" />{status.text}
+      </span>
+      <button type="button" className="bc-btn bc-btn--secondary icon-btn" aria-label="Notifications (coming in Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
+      <ProfileMenu />
+    </div>
+  );
+}
+
+/** Phone tab bar: four tabs plus More for staff, five tabs for members. */
+function TabBar({ nav, count }: { nav: NavDef[]; count: number }) {
+  const [more, setMore] = useState(false);
+  const { pathname } = useLocation();
+  const ref = useDismiss<HTMLElement>(more, () => setMore(false));
+  useEffect(() => setMore(false), [pathname]);
+  const main = nav.length > 5 ? nav.slice(0, 4) : nav;
+  const rest = nav.length > 5 ? nav.slice(4) : [];
+  const restActive = rest.some((n) => pathname.startsWith(n.to));
+
+  return (
+    <nav aria-label="Main (phone)" className="tabbar bc-glass" ref={ref}>
+      {main.map((n) => (
+        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>
+          <span className="tab__icon"><Icon name={n.icon} size={20} />{n.count && count > 0 && <span className="nav-count" aria-label={`${count} waiting`}>{count}</span>}</span>
+          {n.short ?? n.label}
+        </NavLink>
+      ))}
+      {rest.length > 0 && (
+        <>
+          <button type="button" className={`tab${restActive || more ? ' active' : ''}`} aria-expanded={more} onClick={() => setMore((m) => !m)}>
+            <span className="tab__icon"><Icon name="more" size={20} /></span>More
+          </button>
+          {more && (
+            <div className="sheet bc-glass" role="menu">
+              {rest.map((n) => (
+                <NavLink key={n.to} to={n.to} role="menuitem" className={({ isActive }) => `sheet__item${isActive ? ' active' : ''}`}>
+                  <span className="sheet__icon"><Icon name={n.icon} size={18} /></span>{n.label}
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </nav>
+  );
+}
+
+export function AppShell() {
+  const user = useUser();
+  const { theme } = useSession();
   const count = useApprovalCount(user.role);
   const nav = isStaff(user.role) ? STAFF_NAV : MEMBER_NAV;
+  const { pathname } = useLocation();
 
   return (
     <div className="liquid">
@@ -65,19 +185,16 @@ export function AppShell() {
             </NavLink>
           ))}
           <span className="side__spacer" />
-          <button type="button" className="nav-item" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
-          <button type="button" className="nav-item" onClick={async () => { await signOut(); navigate('/login'); }}>
-            <Icon name="logout" />
-            Sign out
-          </button>
+          <span className="side__brand" aria-hidden="true">Cycle<b>360</b></span>
         </nav>
-        <main className="main">
-          <Outlet />
-        </main>
+        <div className="main-col">
+          <TopBar />
+          <main className="main" key={pathname}>
+            <Outlet />
+          </main>
+        </div>
       </div>
+      <TabBar nav={nav} count={count} />
     </div>
   );
 }

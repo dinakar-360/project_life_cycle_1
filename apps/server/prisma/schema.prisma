@@ -375,24 +375,34 @@ model Notification {
   @@map("notifications")
 }
 
+/// One employee's monthly report for one client: what they made for that client that month.
+/// Only the employee (member) who made the creatives creates it; Admin, then Super Admin approve it.
 model Report {
   id          String      @id @default(uuid()) @db.Uuid
   clientId    String      @map("client_id") @db.Uuid
-  periodStart DateTime    @map("period_start") @db.Date
-  periodEnd   DateTime    @map("period_end") @db.Date
+  /// The designer or editor whose creatives the report shows (and who builds it).
+  authorId    String      @map("author_id") @db.Uuid
+  /// First day of the month covered, India time (e.g. 2026-12-01).
+  month       DateTime    @db.Date
   stage       ReportStage @default(draft)
+  /// Ordered job ids with an optional caption each: [{ jobId, note }]. Defaults to the month's client-approved jobs.
+  items       Json        @default("[]")
+  summary     String      @default("")
+  round       Int         @default(1)
   pdfFileId   String?     @map("pdf_file_id") @db.Uuid
   pptxFileId  String?     @map("pptx_file_id") @db.Uuid
-  createdById String      @map("created_by_id") @db.Uuid
   sentAt      DateTime?   @map("sent_at") @db.Timestamptz
+  rowVersion  Int         @default(0) @map("row_version")
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
 
-  client    Client   @relation(fields: [clientId], references: [id])
-  createdBy User     @relation(fields: [createdById], references: [id])
-  reviews   Review[]
+  client  Client   @relation(fields: [clientId], references: [id])
+  author  User     @relation(fields: [authorId], references: [id])
+  reviews Review[]
 
+  @@unique([clientId, authorId, month])
+  @@index([stage])
   @@map("reports")
 }
 
