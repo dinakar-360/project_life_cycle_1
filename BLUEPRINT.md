@@ -12,10 +12,10 @@ One internal studio app for 360 BC. The Admin assigns jobs (it replaces the dail
 
 | Name | Why |
 |---|---|
-| **Orbit** (recommended) | The 360 logo has an orbit through the "0"; every job goes round the approval loop |
+| Orbit | The 360 logo has an orbit through the "0"; every job goes round the approval loop |
 | 360 Loop | Says "correction cycle" plainly |
 | ClubFlow | Ties to "The Brand Club" |
-| Cycle 360 | Literal: project life cycle + 360 |
+| **Cycle 360** (chosen) | Literal: project life cycle + 360 |
 | BrandDesk | A studio desk for brand work |
 
 ## 3. The life cycle (the core of the app)
@@ -47,7 +47,7 @@ The shared "common dashboard" is the Job board: everyone sees the open jobs, but
 
 ```
  Windows PC ┐                         ┌──────────── Company NAS (office) ─────────────┐
- Mac        ├─► Orbit app (desktop) ──┤  Docker:                                       │
+ Mac        ├─► Cycle 360 (desktop) ──┤  Docker:                                       │
  Browser    ┘   or browser             │   • API server (Node.js + TypeScript)          │
  Phone (later: same web app)           │   • PostgreSQL database                        │
                                         │   • Live updates (WebSocket)                   │
@@ -66,7 +66,7 @@ The shared "common dashboard" is the Job board: everyone sees the open jobs, but
 | Desktop (Windows + macOS) | **Electron** wrapper around the same frontend | All TypeScript (one language for the team); native file drag-drop, "Open in NAS", desktop notifications, auto-update. Builds `.exe` and `.dmg` |
 | Web / phone | Same frontend served by the NAS (installable as a PWA) | Zero extra code; a native mobile app is not needed for v1 |
 | Backend | **Node.js + Fastify + TypeScript**, **Prisma** ORM | Fast, typed, one language end to end, easy to hire for |
-| Database | **PostgreSQL** in Docker on the NAS | Reliable, free, handles stats queries well |
+| Database | **PostgreSQL** in Docker on an office server PC (decided: the NAS has no Docker) | Reliable, free, handles stats queries well |
 | Files | NAS shared folder (SMB) | Designers keep working in Photoshop/Illustrator/Premiere straight from the NAS; the app stores the path + a preview |
 | Reports | HTML templates → **PDF** (Playwright) and **PPTX** (pptxgenjs) | One template per client style, both formats from the same data |
 | Live updates | WebSocket (Socket.IO) | Approvals and assignments appear instantly |
@@ -76,7 +76,7 @@ The shared "common dashboard" is the Job board: everyone sees the open jobs, but
 **Do we need storage besides the NAS?** Only for the off-site backup copy (strongly recommended: fire/theft/ransomware). Everything live stays on the NAS.
 
 ### NAS requirements (please check)
-Your NAS must run Docker (Synology "Container Manager", QNAP "Container Station", or a small office PC/mini-server next to it). 4 GB RAM minimum, 8 GB comfortable.
+**Decided (10 Dec 2026):** the NAS has no Docker, so Cycle 360 runs on a small always-on server PC; the NAS keeps the files. See `docs/PHASE2_DATA_AND_API.md` section 1.1.
 
 ## 6. NAS folder structure (auto-created by the app)
 
@@ -142,7 +142,7 @@ No chatbots or "agents" in v1: they add cost and complexity before the basics ar
 | What do Admin & Super Admin approve? | Approval scope | Every creative version and every client report. Admin first, then Super Admin. Super Admin can mark a client "Admin approval is enough" for small adapts |
 | Who uses it outside the office? | Remote access | Admin + Super Admin (approve from home/phone); designers when working from home |
 | How do designers work with files from home? | Big PSD/AI files | Over the VPN they open the NAS folder like in the office. For slow internet: work locally and upload only the export (JPG/PDF/MP4) to the app |
-| How do staff open it on Windows/macOS? | Install method | Install the Orbit desktop app (.exe / .dmg) once; it updates itself. Browser also works |
+| How do staff open it on Windows/macOS? | Install method | Install the Cycle 360 desktop app (.exe / .dmg) once; it updates itself. Browser also works |
 | How do staff reach company systems from home now? | Current setup | **Question for you**: VPN? AnyDesk? Nothing? (see section 13) |
 | How does the first release handle client reports? | Report flow | Generate PDF + PPT in the app, approval chain, then the Admin **downloads and sends** them by mail/WhatsApp as today. Direct sending comes later |
 | What does it show about employee performance? | Stats scope | Section 8 |
@@ -168,11 +168,11 @@ Model use (to save tokens): Opus for architecture, data model, security and repo
 
 ## 13. Questions I need answered before Phase 1
 
-1. **NAS**: which brand and model (Synology / QNAP / other)? Does it run Docker?
-2. **Remote access today**: how do staff reach the NAS from home (VPN, AnyDesk, nothing)?
+1. **NAS**: no Docker, so a separate server PC runs the app (decided). Brand/model still useful for the setup guide.
+2. **Remote access**: decided: **Tailscale** (nothing in place today).
 3. **Team size**: how many Super Admins, Admins, designers, editors (roughly)?
-4. **Name**: Orbit, or another from section 2?
+4. **Name**: decided: **Cycle 360** (10 Dec 2026)
 5. **Clients logging in**: confirm "Admin records client feedback" for v1 (no client login yet)?
-6. **Existing data**: import the old Google Sheets (Dec tabs) into the app, or start fresh?
+6. **Existing data**: decided: **start fresh**, no Google Sheet import.
 7. **Off-site backup**: OK to keep an encrypted copy on Google Drive / Backblaze?
 8. **Light logo**: the hand-off uses an interim light-theme logo; do you have the official file?

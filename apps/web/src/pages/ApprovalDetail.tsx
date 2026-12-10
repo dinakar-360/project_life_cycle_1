@@ -153,7 +153,7 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
             </>}
             {decision.kind === 'client' && <>
               <div><div className="lbl">With client</div><h2 className="h2" style={{ marginTop: 4 }}>Record the client’s reply</h2></div>
-              <p className="small muted">Clients don’t sign in to Orbit yet. Paste what they said on mail or WhatsApp.</p>
+              <p className="small muted">Clients don’t sign in to Cycle 360 yet. Paste what they said on mail or WhatsApp.</p>
               <label htmlFor="note" className="field-label">Client feedback</label>
               <textarea id="note" className="textarea" rows={3} value={note} onChange={(e) => { setNote(e.target.value); setError(''); }} placeholder="Change the phone number, move the logo to the top right." />
               {error && <p className="field-error" role="alert">{error}</p>}

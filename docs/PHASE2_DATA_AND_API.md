@@ -17,9 +17,22 @@ It turns the approved blueprint and the Phase 1 screens into: the tables in the 
 | Live updates | **Socket.IO** | Pushes "job approved", "new job assigned" to every open screen instantly |
 | Scheduled work | **pg-boss** (runs inside PostgreSQL) | Reminders, daily summary, nightly stats and backups. No extra Redis server needed |
 | HTTPS | **Caddy** | Encrypts traffic inside the office network and over the VPN |
-| Packaging | **Docker Compose**: `caddy`, `api` (also serves the app), `db`, `backup` | One command starts or updates everything on the NAS |
+| Packaging | **Docker Compose**: `caddy`, `api` (also serves the app), `db`, `backup` | One command starts or updates everything on the server PC |
 
-Everything runs on the NAS. Nothing goes to a cloud service except the optional encrypted off-site backup.
+### 1.1 Where it runs (decided 10 Dec 2026)
+
+Your NAS can't run Docker, so the work is split:
+
+```
+ Staff PCs / Macs / phones ──(office LAN or Tailscale VPN)──► Server PC  ──(network share, SMB)──► NAS
+                                                              Cycle 360 app + server            Client folders and files
+                                                              PostgreSQL database               Nightly database backups
+```
+
+- **Server PC**: a small always-on machine in the office running **Ubuntu Server 24.04 LTS + Docker**. A fanless mini-PC is enough (Intel N100-class, 16 GB RAM, 512 GB SSD; roughly ₹18,000–25,000). An existing spare office PC with 8 GB+ RAM and an SSD also works. Plug it into a UPS with the NAS.
+- **NAS**: stays the file store. The server PC opens the NAS's `Studio` shared folder over SMB with its own service account, and writes the job folders there. The database's nightly backup is also saved to the NAS.
+- **Home access**: **Tailscale** on the server PC and on each staff device that needs it. The server PC also passes traffic through to the NAS (Tailscale "subnet router"), so designers at home can open the NAS share too, without installing anything on the NAS. Nothing is opened to the internet.
+- Nothing goes to a cloud service except the optional encrypted off-site backup.
 
 ---
 
@@ -251,19 +264,19 @@ All addresses start with `/api/v1`. Data is JSON. Sign-in uses a secure cookie (
 
 ## 7. Moving off the Google Sheet
 
-A one-time **import** reads the old daily tabs (Name in column A, "Client - Job - note" lines in column B) and creates them as *approved* history jobs, so past months show in the statistics. Lines that can't be read go to a review list for the Admin. This is optional (blueprint question 6).
+**Decided: start fresh.** No import of the old daily tabs. Statistics begin on go-live day, and the Google Sheet stays as a read-only archive. On go-live day the Admin enters the jobs that are still open (a quick "Assign job" for each) so nothing in progress is lost.
 
 ---
 
 ## 8. How Phase 3 will be delivered and checked
 
 1. `apps/server` (Fastify) and `packages/shared` (life-cycle rules and input checks used by both app and server).
-2. `docker-compose.yml` you can run on any PC first, then on the NAS.
+2. `docker-compose.yml` you can run on any Windows/Mac PC with Docker Desktop for testing, then on the server PC.
 3. Sign-in, users and roles working end to end, with the Phase 1 screens reading real data.
 4. Automated tests: life-cycle rules (every row of section 3.1), working-hours deadlines, permissions (every row of section 3.2), login lockout.
-5. A short **NAS install guide** for your model.
+5. A step-by-step **server PC setup guide**: install Ubuntu, Docker and Tailscale, connect the NAS share, start Cycle 360.
 
 ## 9. What I need from you
 
 - **Approval** of this design (or changes).
-- The open blueprint answers, mainly **NAS brand/model** and **Docker support**: Phase 3 installs onto it.
+- Before Phase 3 goes onto real hardware (testing can start without it): the **server PC** (buy a mini-PC or pick a spare PC), and the **NAS brand/model** so the guide shows the right screens for creating the share and its service account.

@@ -84,7 +84,7 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 
 // Keep demo changes across reloads within this browser tab.
-const KEY = 'orbit.demoJobs.v1';
+const KEY = 'cycle360.demoJobs.v1';
 function load(seed: Job[]): Job[] {
   try {
     const saved = sessionStorage.getItem(KEY);

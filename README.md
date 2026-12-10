@@ -1,4 +1,4 @@
-# Orbit · 360 BC project life cycle
+# Cycle 360 · 360 BC project life cycle
 
 The studio app for 360 BC The Brand Club. Admins assign creative jobs, designers and editors deliver them, and every creative goes Admin → Super Admin → Client approval, with correction rounds tracked along the way.
 

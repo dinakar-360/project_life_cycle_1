@@ -37,8 +37,8 @@ export function Login() {
             </button>
           </div>
           <div>
-            <div className="lbl">Orbit · project life cycle</div>
-            <h1 className="h2" style={{ fontSize: 34, marginTop: 6 }}>Sign in to <span className="bc-gradient-text">Orbit</span></h1>
+            <div className="lbl">Cycle 360 · project life cycle</div>
+            <h1 className="h2" style={{ fontSize: 34, marginTop: 6 }}>Sign in to <span className="bc-gradient-text">Cycle 360</span></h1>
           </div>
           <label className="field">
             <span className="field-label">Work email</span>

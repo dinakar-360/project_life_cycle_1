@@ -1,4 +1,4 @@
-# Production requirements: assessment of the 107-item checklist for Orbit
+# Production requirements: assessment of the 107-item checklist for Cycle 360
 
 Source: `Vibe_Coding_Checklist.pdf`. Context: an internal app with about 10–30 users, one office NAS, no public internet exposure (access over VPN).
 Legend: **Yes** = built in · **Later** = by go-live (phase 7) · **No** = skipped, with the reason.

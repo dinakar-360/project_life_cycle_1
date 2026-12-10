@@ -15,8 +15,8 @@ interface Session {
 }
 
 const Ctx = createContext<Session | null>(null);
-const USER_KEY = 'orbit.demoUser';
-const THEME_KEY = 'orbit.theme';
+const USER_KEY = 'cycle360.demoUser';
+const THEME_KEY = 'cycle360.theme';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => USERS.find((u) => u.id === sessionStorage.getItem(USER_KEY)) ?? null);
