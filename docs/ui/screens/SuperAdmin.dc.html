@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-700.woff2) format("woff2");font-weight:700}
+body{margin:0}
+.app{--bg:#f4f1f1;--blob:.5;--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.95);--gsh:inset 0 1px 0 rgba(255,255,255,.9),0 24px 60px rgba(70,16,32,.12);--ink:#1c1c1e;--mute:#4d4d4d;--line:rgba(0,0,0,.08);--track:rgba(0,0,0,.06);--red:#ef4046;--rtext:#c41f2b;--liq:linear-gradient(135deg,#e11d48 0%,#d42b31 45%,#a3124f 100%);--gt:linear-gradient(100deg,#d42b31,#a3124f);--neu-b:rgba(0,0,0,.06);--neu-f:#4d4d4d;--pro-b:rgba(47,91,255,.12);--pro-f:#1d4ed8;--rev-b:rgba(245,158,11,.18);--rev-f:#7a4300;--cli-b:rgba(13,148,136,.14);--cli-f:#0b6363;--chg-b:rgba(242,79,53,.15);--chg-f:#a32d10;--ok-b:rgba(22,163,74,.14);--ok-f:#166534;--urg-b:rgba(225,29,72,.13);--urg-f:#b0102e}
+.app[data-theme="dark"]{--bg:#07070a;--blob:.62;--glass:rgba(24,22,28,.58);--glass2:rgba(32,30,38,.72);--gline:rgba(255,255,255,.12);--gsh:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.55);--ink:#fff;--mute:#b4b4bc;--line:rgba(255,255,255,.1);--track:rgba(255,255,255,.1);--rtext:#ff7a8a;--gt:linear-gradient(100deg,#ff6b70,#ff8fc8);--neu-b:rgba(255,255,255,.1);--neu-f:#d0d0d6;--pro-b:rgba(96,140,255,.18);--pro-f:#9dbcff;--rev-b:rgba(245,158,11,.18);--rev-f:#ffd27a;--cli-b:rgba(45,212,191,.16);--cli-f:#7ce8de;--chg-b:rgba(255,120,80,.18);--chg-f:#ffab8f;--ok-b:rgba(34,197,94,.16);--ok-f:#86e5a8;--urg-b:rgba(255,64,96,.2);--urg-f:#ff9aaa}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:var(--blob);pointer-events:none}
+.glass{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--gline);box-shadow:var(--gsh);border-radius:28px;box-sizing:border-box;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:1000px;font:500 12px/16px "Inter Display",Arial,sans-serif;white-space:nowrap}
+.badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent);flex:none}
+.b-neu{background:var(--neu-b);color:var(--neu-f)}.b-pro{background:var(--pro-b);color:var(--pro-f)}.b-rev{background:var(--rev-b);color:var(--rev-f)}.b-cli{background:var(--cli-b);color:var(--cli-f)}.b-chg{background:var(--chg-b);color:var(--chg-f)}.b-ok{background:var(--ok-b);color:var(--ok-f)}.b-urg{background:var(--urg-b);color:var(--urg-f)}
+.nav{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:12px 0;border-radius:18px;color:var(--mute);text-decoration:none;font:500 12px/16px "Inter Display",Arial,sans-serif;transition:background .15s}
+.nav:hover{background:var(--track);color:var(--ink)}.nav.on{color:#fff;background:var(--liq);box-shadow:0 10px 24px rgba(212,43,49,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;border:1px solid transparent;font:500 14px/1.2 "Inter Display",Arial,sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s,filter .15s;color:var(--ink);background:transparent}
+.btn:hover{transform:translateY(-1px)}.btn:focus-visible,.nav:focus-visible,.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.p{background:var(--liq);color:#fff;box-shadow:0 10px 24px rgba(212,43,49,.32),inset 0 1px 0 rgba(255,255,255,.35)}.p:hover{filter:brightness(1.06)}
+.g{background:var(--glass2);border-color:var(--gline);box-shadow:var(--gsh);backdrop-filter:blur(20px)}.sm{padding:8px 14px;font-size:12px;border-radius:12px}
+.seg{display:inline-flex;gap:4px;padding:5px;border-radius:1000px;background:var(--track);border:1px solid var(--line)}
+.tab{border:0;cursor:pointer;padding:9px 16px;border-radius:1000px;background:transparent;color:var(--mute);font:500 13px/1 "Inter Display",Arial,sans-serif}.tab.on{background:var(--liq);color:#fff;box-shadow:0 6px 16px rgba(212,43,49,.3)}
+.lbl{font:500 12px/16px Oswald,"Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.gt{background:var(--gt);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num{font:600 48px/1 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.01em}
+.row:hover{background:var(--track)}
+</style>
+</helmet>
+<div class="app" data-theme="{{theme}}" style="position:relative;min-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter Display',Arial,sans-serif">
+<div aria-hidden="true">
+<span class="blob" style="width:640px;height:640px;left:-180px;top:-240px;background:radial-gradient(circle at 40% 40%,#ff6a3d,#ef4046 45%,transparent 70%)"></span>
+<span class="blob" style="width:520px;height:520px;left:38%;top:-260px;background:radial-gradient(circle,#ffb020,transparent 66%)"></span>
+<span class="blob" style="width:620px;height:620px;right:-200px;top:80px;background:radial-gradient(circle,#ff2d87,transparent 64%)"></span>
+<span class="blob" style="width:760px;height:760px;left:22%;bottom:-420px;background:radial-gradient(circle,#2f4bff,transparent 62%)"></span>
+<span class="blob" style="width:420px;height:420px;right:12%;bottom:-160px;background:radial-gradient(circle,#00c2b8,transparent 64%)"></span>
+</div>
+<div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:24px;padding:24px;box-sizing:border-box">
+<nav aria-label="Main" class="glass" style="flex:1 1 100px;max-width:108px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px">
+<img src="{{logo}}" alt="360 BC The Brand Club" style="width:78px;height:auto;margin-bottom:18px">
+<a class="nav on" href="#" aria-current="page"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="11" y="3" width="6" height="6" rx="2"/><rect x="3" y="11" width="6" height="6" rx="2"/><rect x="11" y="11" width="6" height="6" rx="2"/></svg>Home</a>
+<a class="nav " href="JobBoard.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="4" height="14" rx="1.5"/><rect x="8" y="3" width="4" height="9" rx="1.5"/><rect x="13" y="3" width="4" height="11" rx="1.5"/></svg>Jobs</a>
+<a class="nav " href="Approval.dc.html" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/></svg>Approvals<span aria-label="9 waiting" style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:1000px;background:#fff;color:#c41f2b;font:600 11px/18px 'Inter Display',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)">9</span></a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h14v10H3zM7 7V4h6v3"/></svg>Clients</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Stats</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2.5 17c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.2.6 2 1.9 2.3 3.5"/></svg>Team</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M8 10h4M8 13h4"/></svg>Reports</a>
+</nav>
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;padding:8px 4px 0">
+<div style="max-width:660px">
+<span class="glass" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:1000px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.22)"></span><span class="lbl" style="color:var(--ink)">Super Admin · Thursday, 10 Dec</span></span>
+<h1 style="margin:14px 0 8px;font-size:48px;line-height:1.04;font-weight:600;letter-spacing:-.02em">Studio <span class="gt">overview</span></h1>
+<p style="margin:0;font-size:18px;line-height:1.4;color:var(--mute)">2 creatives wait for your final approval. The studio is at 82% capacity this week.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<button class="btn g" style="border-radius:1000px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"/><path d="M6.5 9h4M6.5 11.5h4"/></svg>Export report</button>
+<span aria-label="Super Admin" style="width:48px;height:48px;border-radius:1000px;padding:2px;box-sizing:border-box;background:conic-gradient(from 200deg,#ef4046,#ffb020,#ff2d87,#2f4bff,#ef4046)"><span style="width:100%;height:100%;border-radius:1000px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:600 15px 'Inter Display',sans-serif">SA</span></span>
+</div>
+</header>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+<div class="seg" role="group" aria-label="Period"><button class="tab">Today</button><button class="tab on" aria-pressed="true">This week</button><button class="tab">This month</button><button class="tab">Year</button></div>
+<div class="seg" role="group" aria-label="Projects"><button class="tab on" aria-pressed="true">Ongoing · 63</button><button class="tab">Pending · 9</button><button class="tab">Cancelled · 4</button></div>
+</div>
+
+<section aria-label="This week" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px">
+<div style="position:relative;overflow:hidden;border-radius:28px;padding:24px;color:#fff;background:radial-gradient(circle at 92% 8%,#ff963cf2,#ff963c00 42%),radial-gradient(circle at 0% 120%,#ff2d87d9,#ff2d8700 55%),linear-gradient(140deg,#c8102e,#6e0b3a);box-shadow:0 24px 50px rgba(200,16,46,.35),inset 0 1px 0 rgba(255,255,255,.3);display:flex;flex-direction:column;gap:12px">
+<span aria-hidden="true" style="position:absolute;width:180px;height:180px;right:-50px;bottom:-70px;border-radius:50%;border:24px solid rgba(255,255,255,.12)"></span>
+<div class="lbl" style="color:#fff">Final approvals</div>
+<div style="display:flex;align-items:flex-end;gap:12px"><span class="num" style="font-size:64px">2</span><span style="padding:4px 10px;border-radius:1000px;background:rgba(255,255,255,.2);font-size:12px;font-weight:500;margin-bottom:8px">Admin-approved</span></div>
+<a href="#final" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:14px;font-weight:500;padding:10px 16px;border-radius:1000px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)">Review now<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></a>
+</div>
+<div class="glass" style="padding:24px;display:flex;gap:18px;align-items:center">
+<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" style="flex:none"><defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#00c2b8"/></linearGradient></defs><circle cx="48" cy="48" r="38" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="48" cy="48" r="38" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="205 239" transform="rotate(-90 48 48)"/></svg>
+<div><div class="lbl">First-time approval</div><span class="num">86%</span><div style="font-size:14px;color:var(--mute);margin-top:6px">clients approved with no changes</div></div>
+</div>
+<div class="glass" style="padding:24px;display:flex;flex-direction:column;gap:10px">
+<div class="lbl">Avg. turnaround</div>
+<div style="display:flex;align-items:flex-end;gap:10px"><span class="num">6.4 h</span><span class="badge b-ok" style="margin-bottom:6px">−0.8 h</span></div>
+<svg viewBox="0 0 200 40" width="100%" height="40" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sp2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff2d87" stop-opacity=".35"/><stop offset="1" stop-color="#ff2d87" stop-opacity="0"/></linearGradient></defs><path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28 L200 40 L0 40Z" fill="url(#sp2)"/><path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28" fill="none" stroke="#ef4046" stroke-width="2.5" stroke-linejoin="round"/></svg>
+<div style="font-size:14px;color:var(--mute)">assign to client-approved</div>
+</div>
+<div class="glass" style="padding:24px;display:flex;flex-direction:column;gap:10px">
+<div class="lbl">Active clients</div><span class="num">18</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><span class="badge b-neu">G Square</span><span class="badge b-neu">Challani</span><span class="badge b-neu">RLD</span><span class="badge b-neu">GT</span><span class="badge b-neu">+14</span></div>
+</div>
+</section>
+
+<section style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div id="final" class="glass" style="padding:24px 0 10px">
+<div style="padding:0 24px 16px"><div class="lbl">Your queue</div><h2 style="margin:4px 0 0;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em">Final approvals</h2></div>
+<sc-for list="{{finals}}" as="f" hint-placeholder-count="2">
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px;border-top:1px solid var(--line)">
+<div aria-hidden="true" style="width:72px;height:72px;border-radius:18px;background:{{f.tile}};box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;font:600 14px Oswald,sans-serif;letter-spacing:.08em;color:#fff;flex:none">{{f.kind}}</div>
+<div style="flex:1 1 220px;min-width:0"><div style="font-size:17px;font-weight:600">{{f.client}} · {{f.job}}</div><div style="font-size:14px;color:var(--mute);margin-top:3px">{{f.by}} · Admin approved by {{f.admin}}</div></div>
+<div style="display:flex;gap:8px"><a class="btn g sm" href="Approval.dc.html">Send back</a><a class="btn p sm" href="Approval.dc.html">Approve · send to client</a></div>
+</div>
+</sc-for>
+</div>
+<div class="glass" style="padding:24px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px"><div><div class="lbl">Performance</div><h2 style="margin:4px 0 0;font-size:26px;line-height:1.2;font-weight:600">Team this week</h2></div><span style="font-size:12px;color:var(--mute)">rating from approval rounds and deadlines met</span></div>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px">
+<thead><tr style="text-align:left;color:var(--mute)"><th style="font-weight:500;padding:8px 0">Name</th><th style="font-weight:500">Delivered</th><th style="font-weight:500">Avg. time</th><th style="font-weight:500">First-time OK</th><th style="font-weight:500">Rating</th></tr></thead>
+<tbody>
+<sc-for list="{{perf}}" as="p" hint-placeholder-count="6">
+<tr style="border-top:1px solid var(--line)"><td style="padding:12px 0"><span style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:32px;height:32px;border-radius:1000px;background:{{p.ring}};padding:2px;box-sizing:border-box"><span style="width:100%;height:100%;border-radius:1000px;background:var(--glass2);display:flex;align-items:center;justify-content:center;font:600 11px 'Inter Display',sans-serif">{{p.ini}}</span></span><span><b style="font-weight:600">{{p.name}}</b><br><span style="font-size:12px;color:var(--mute)">{{p.role}}</span></span></span></td><td style="font-weight:600">{{p.done}}</td><td>{{p.avg}}</td><td><span style="display:flex;align-items:center;gap:8px"><span style="width:64px;height:6px;border-radius:1000px;background:var(--track);overflow:hidden"><span style="display:block;height:100%;width:{{p.ok}};background:linear-gradient(90deg,#22c55e,#00c2b8)"></span></span>{{p.ok}}</span></td><td><span style="display:inline-flex;align-items:center;gap:4px;font-weight:600"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m7 1.5 1.7 3.5 3.8.5-2.8 2.6.7 3.8L7 10.1 3.6 11.9l.7-3.8L1.5 5.5l3.8-.5z" fill="#ffb020"/></svg>{{p.rate}}</span></td></tr>
+</sc-for>
+</tbody></table></div>
+</div>
+</div>
+
+<div style="flex:1 1 330px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div class="glass" style="padding:24px">
+<div class="lbl">Delivered · per day</div>
+<div style="display:flex;align-items:baseline;gap:10px;margin:4px 0 18px"><span class="num" style="font-size:40px">128</span><span class="badge b-ok">+12%</span></div>
+<div style="display:flex;gap:10px;align-items:flex-end;height:150px" aria-label="Creatives delivered Monday to Saturday: 18, 24, 21, 27, 23, 15">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="6"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><span style="font-size:12px;font-weight:600">{{d.n}}</span><span style="width:100%;height:{{d.h}};border-radius:10px;background:{{d.bg}};box-shadow:{{d.sh}}"></span><span style="font-size:12px;color:var(--mute)">{{d.d}}</span></div></sc-for>
+</div>
+</div>
+<div class="glass" style="padding:24px">
+<div class="lbl" style="margin-bottom:12px">Top clients · jobs this month</div>
+<sc-for list="{{clients}}" as="c" hint-placeholder-count="5">
+<div style="padding:7px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>{{c.name}}</span><b style="font-weight:600">{{c.n}}</b></div><div style="height:8px;border-radius:1000px;background:var(--track);margin-top:6px;overflow:hidden"><div style="height:100%;width:{{c.pct}};border-radius:1000px;background:{{c.bar}}"></div></div></div>
+</sc-for>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'light';
+    const ring = 'conic-gradient(#ff2d87,#ef4046,#ffb020,#ff2d87)';
+    const perf = [['Hem','Designer',24,'2.6 h','88%','4.8'],['Jayaprakash','Designer',21,'3.1 h','81%','4.6'],['Vicky','Designer',19,'2.9 h','84%','4.6'],['Lokesh','Retoucher',18,'1.8 h','92%','4.7'],['David','Designer',14,'3.8 h','71%','4.1'],['Ram','Video editor',9,'5.2 h','78%','4.3']]
+      .map(([name,role,done,avg,ok,rate]) => ({ name, role, done, avg, ok, rate, ring, ini: name.slice(0,2).toUpperCase() }));
+    const vals = [['Mon',18],['Tue',24],['Wed',21],['Thu',27],['Fri',23],['Sat',15]];
+    const days = vals.map(([d,n]) => ({ d, n, h: Math.round(n/27*100*0.78) + '%', bg: n === 27 ? 'linear-gradient(#ff2d87,#e11d48)' : 'linear-gradient(#5b84ff,#2f4bff)', sh: n === 27 ? '0 8px 20px rgba(225,29,72,.4)' : 'none' }));
+    const cl = [['G Square',14,'linear-gradient(90deg,#ff2d87,#ef4046)'],['Challani',11,'linear-gradient(90deg,#ef4046,#ffb020)'],['RLD',9,'linear-gradient(90deg,#5b84ff,#2f4bff)'],['GT',7,'linear-gradient(90deg,#2ee0d0,#0b8f86)'],['Solitaire',6,'linear-gradient(90deg,#ffc24d,#e0761a)']];
+    return {
+      theme,
+      logo: theme === 'dark' ? '../design-system/assets/Logos/360bc-logo-on-dark.png' : '../design-system/assets/Logos/360bc-logo-on-light.png',
+      finals: [
+        { kind: 'BRO', tile: 'linear-gradient(135deg,#14b8a6,#0b5f63)', client: 'G Square', job: 'Vriksha brochure', by: 'Jayan', admin: 'Dinakar, 11:20 AM' },
+        { kind: 'AD', tile: 'linear-gradient(135deg,#ff2d87,#8e1450)', client: 'Gsquare', job: 'Seven hills AD', by: 'Vicky', admin: 'Dinakar, 10:05 AM' }
+      ],
+      perf, days,
+      clients: cl.map(([name,n,bar]) => ({ name, n, bar, pct: Math.round(n/14*100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

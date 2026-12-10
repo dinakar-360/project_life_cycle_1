@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-700.woff2) format("woff2");font-weight:700}
+body{margin:0}
+.app{--bg:#f4f1f1;--blob:.5;--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.95);--gsh:inset 0 1px 0 rgba(255,255,255,.9),0 24px 60px rgba(70,16,32,.12);--ink:#1c1c1e;--mute:#4d4d4d;--line:rgba(0,0,0,.08);--track:rgba(0,0,0,.06);--red:#ef4046;--rtext:#c41f2b;--liq:linear-gradient(135deg,#e11d48 0%,#d42b31 45%,#a3124f 100%);--gt:linear-gradient(100deg,#d42b31,#a3124f);--neu-b:rgba(0,0,0,.06);--neu-f:#4d4d4d;--pro-b:rgba(47,91,255,.12);--pro-f:#1d4ed8;--rev-b:rgba(245,158,11,.18);--rev-f:#7a4300;--cli-b:rgba(13,148,136,.14);--cli-f:#0b6363;--chg-b:rgba(242,79,53,.15);--chg-f:#a32d10;--ok-b:rgba(22,163,74,.14);--ok-f:#166534;--urg-b:rgba(225,29,72,.13);--urg-f:#b0102e}
+.app[data-theme="dark"]{--bg:#07070a;--blob:.62;--glass:rgba(24,22,28,.58);--glass2:rgba(32,30,38,.72);--gline:rgba(255,255,255,.12);--gsh:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.55);--ink:#fff;--mute:#b4b4bc;--line:rgba(255,255,255,.1);--track:rgba(255,255,255,.1);--rtext:#ff7a8a;--gt:linear-gradient(100deg,#ff6b70,#ff8fc8);--neu-b:rgba(255,255,255,.1);--neu-f:#d0d0d6;--pro-b:rgba(96,140,255,.18);--pro-f:#9dbcff;--rev-b:rgba(245,158,11,.18);--rev-f:#ffd27a;--cli-b:rgba(45,212,191,.16);--cli-f:#7ce8de;--chg-b:rgba(255,120,80,.18);--chg-f:#ffab8f;--ok-b:rgba(34,197,94,.16);--ok-f:#86e5a8;--urg-b:rgba(255,64,96,.2);--urg-f:#ff9aaa}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:var(--blob);pointer-events:none}
+.glass{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--gline);box-shadow:var(--gsh);border-radius:28px;box-sizing:border-box;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:1000px;font:500 12px/16px "Inter Display",Arial,sans-serif;white-space:nowrap}
+.badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent);flex:none}
+.b-neu{background:var(--neu-b);color:var(--neu-f)}.b-pro{background:var(--pro-b);color:var(--pro-f)}.b-rev{background:var(--rev-b);color:var(--rev-f)}.b-cli{background:var(--cli-b);color:var(--cli-f)}.b-chg{background:var(--chg-b);color:var(--chg-f)}.b-ok{background:var(--ok-b);color:var(--ok-f)}.b-urg{background:var(--urg-b);color:var(--urg-f)}
+.nav{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:12px 0;border-radius:18px;color:var(--mute);text-decoration:none;font:500 12px/16px "Inter Display",Arial,sans-serif;transition:background .15s}
+.nav:hover{background:var(--track);color:var(--ink)}.nav.on{color:#fff;background:var(--liq);box-shadow:0 10px 24px rgba(212,43,49,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;border:1px solid transparent;font:500 14px/1.2 "Inter Display",Arial,sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s,filter .15s;color:var(--ink);background:transparent}
+.btn:hover{transform:translateY(-1px)}.btn:focus-visible,.nav:focus-visible,.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.p{background:var(--liq);color:#fff;box-shadow:0 10px 24px rgba(212,43,49,.32),inset 0 1px 0 rgba(255,255,255,.35)}.p:hover{filter:brightness(1.06)}
+.g{background:var(--glass2);border-color:var(--gline);box-shadow:var(--gsh);backdrop-filter:blur(20px)}.sm{padding:8px 14px;font-size:12px;border-radius:12px}
+.seg{display:inline-flex;gap:4px;padding:5px;border-radius:1000px;background:var(--track);border:1px solid var(--line)}
+.tab{border:0;cursor:pointer;padding:9px 16px;border-radius:1000px;background:transparent;color:var(--mute);font:500 13px/1 "Inter Display",Arial,sans-serif}.tab.on{background:var(--liq);color:#fff;box-shadow:0 6px 16px rgba(212,43,49,.3)}
+.lbl{font:500 12px/16px Oswald,"Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.gt{background:var(--gt);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num{font:600 48px/1 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.01em}
+.row:hover{background:var(--track)}
+</style>
+</helmet>
+<div class="app" data-theme="{{theme}}" style="position:relative;min-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter Display',Arial,sans-serif">
+<div aria-hidden="true">
+<span class="blob" style="width:640px;height:640px;left:-180px;top:-240px;background:radial-gradient(circle at 40% 40%,#ff6a3d,#ef4046 45%,transparent 70%)"></span>
+<span class="blob" style="width:520px;height:520px;left:38%;top:-260px;background:radial-gradient(circle,#ffb020,transparent 66%)"></span>
+<span class="blob" style="width:620px;height:620px;right:-200px;top:80px;background:radial-gradient(circle,#ff2d87,transparent 64%)"></span>
+<span class="blob" style="width:760px;height:760px;left:22%;bottom:-420px;background:radial-gradient(circle,#2f4bff,transparent 62%)"></span>
+<span class="blob" style="width:420px;height:420px;right:12%;bottom:-160px;background:radial-gradient(circle,#00c2b8,transparent 64%)"></span>
+</div>
+<div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:24px;padding:24px;box-sizing:border-box">
+<nav aria-label="Main" class="glass" style="flex:1 1 100px;max-width:108px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px">
+<img src="{{logo}}" alt="360 BC The Brand Club" style="width:78px;height:auto;margin-bottom:18px">
+<a class="nav " href="Main.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="11" y="3" width="6" height="6" rx="2"/><rect x="3" y="11" width="6" height="6" rx="2"/><rect x="11" y="11" width="6" height="6" rx="2"/></svg>Home</a>
+<a class="nav on" href="#" aria-current="page"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="4" height="14" rx="1.5"/><rect x="8" y="3" width="4" height="9" rx="1.5"/><rect x="13" y="3" width="4" height="11" rx="1.5"/></svg>Jobs</a>
+<a class="nav " href="Approval.dc.html" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/></svg>Approvals<span aria-label="9 waiting" style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:1000px;background:#fff;color:#c41f2b;font:600 11px/18px 'Inter Display',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)">9</span></a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h14v10H3zM7 7V4h6v3"/></svg>Clients</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Stats</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2.5 17c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.2.6 2 1.9 2.3 3.5"/></svg>Team</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M8 10h4M8 13h4"/></svg>Reports</a>
+</nav>
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;padding:8px 4px 0">
+<div><span class="lbl">All clients · week of 5 Dec</span><h1 style="margin:10px 0 6px;font-size:48px;line-height:1.04;font-weight:600;letter-spacing:-.02em">Job <span class="gt">board</span></h1><p style="margin:0;font-size:18px;line-height:1.4;color:var(--mute)">63 open jobs · 3 rush · 5 in a correction cycle</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<button class="btn g" style="border-radius:1000px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>All designers</button>
+<a class="btn p" href="#" style="border-radius:1000px;padding:14px 22px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Assign job</a>
+</div>
+</header>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+<div class="seg" role="group" aria-label="Day"><button class="tab">Dec 5</button><button class="tab">Dec 7</button><button class="tab">Dec 8</button><button class="tab">Dec 9</button><button class="tab on" aria-pressed="true">Today</button></div>
+<div class="seg" role="group" aria-label="View"><button class="tab on" aria-pressed="true">Board</button><button class="tab">List</button><button class="tab">Timeline</button></div>
+</div>
+<div style="overflow-x:auto;padding-bottom:8px">
+<div style="display:grid;grid-template-columns:repeat(6,minmax(188px,1fr));gap:14px;min-width:1188px">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="6">
+<section class="glass" style="position:relative;overflow:hidden;border-radius:26px;padding:16px 12px 12px;display:flex;flex-direction:column;gap:10px">
+<span aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:4px;background:{{c.glow}}"></span>
+<span aria-hidden="true" style="position:absolute;left:-30px;right:-30px;top:-60px;height:110px;background:{{c.glow}};filter:blur(40px);opacity:.25"></span>
+<div style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:2px 4px 4px"><span class="badge {{c.cls}}"><i></i>{{c.name}}</span><b style="font:600 22px/1 Oswald,sans-serif">{{c.count}}</b></div>
+<sc-for list="{{c.jobs}}" as="j" hint-placeholder-count="3">
+<article style="position:relative;background:var(--glass2);border:1px solid var(--gline);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 24px rgba(0,0,0,.08)">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 8px;align-items:center"><span class="lbl" style="font-size:11px">{{j.client}}</span><sc-if value="{{j.rush}}" hint-placeholder-val="{{false}}"><span class="badge b-urg" style="padding:3px 8px 3px 6px"><i></i>{{j.due}}</span></sc-if></div>
+<div style="font-size:15px;font-weight:600;line-height:1.3">{{j.job}}</div>
+<sc-if value="{{j.prog}}" hint-placeholder-val="{{false}}"><div style="height:6px;border-radius:1000px;background:var(--track);overflow:hidden"><div style="height:100%;width:{{j.prog}};border-radius:1000px;background:linear-gradient(90deg,#5b84ff,#2f4bff)"></div></div></sc-if>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 8px;font-size:12px;color:var(--mute)"><span style="display:flex;align-items:center;gap:6px;color:var(--ink)"><span aria-hidden="true" style="width:26px;height:26px;border-radius:1000px;background:{{c.glow}};padding:2px;box-sizing:border-box;display:inline-flex"><span style="width:100%;height:100%;border-radius:1000px;background:var(--glass2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:9px">{{j.ini}}</span></span>{{j.who}}</span><span>{{j.meta}}</span></div>
+</article>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'light';
+    const J = (client, job, who, meta, rush, due, prog) => ({ client, job, who, meta, rush: !!rush, due: due || '', prog: prog || '', ini: who.slice(0,2).toUpperCase() });
+    const cols = [
+      { name: 'Assigned', cls: 'b-neu', glow: 'linear-gradient(90deg,#8a8a94,#5a5a63)', count: 12, jobs: [J('Smartflow','Package design','Jayaprakash','can wait'), J('Gsquare','1 new project logo','Vicky','Normal'), J('Mishri','Checker board for selfie','Lokesh','Normal')] },
+      { name: 'In progress', cls: 'b-pro', glow: 'linear-gradient(90deg,#5b84ff,#1d3fd1)', count: 23, jobs: [J('GT','Sharathon KV, 2 options','David','since 10:15',0,'','60%'), J('Challani','Calendar','Jayaprakash','since 11:00',0,'','30%'), J('Sikke and MMM','Product photo retouch','Lokesh','3 of 8',0,'','38%')] },
+      { name: 'Admin review', cls: 'b-rev', glow: 'linear-gradient(90deg,#ffc24d,#e0761a)', count: 6, jobs: [J('Challani','Avadi expo AD','Jayaprakash','sent 11:52',1,'2 PM'), J('RLD','Aura hoardings, new set (5)','Hem','sent 2 h ago'), J('Sikkie','Web banners','Hem','sent 40 min')] },
+      { name: 'Super Admin', cls: 'b-rev', glow: 'linear-gradient(90deg,#ff2d87,#ef4046)', count: 3, jobs: [J('G Square','Vriksha brochure','Jayan','Admin OK 11:20'), J('Gsquare','Seven hills AD','Vicky','Admin OK 10:05')] },
+      { name: 'With client', cls: 'b-cli', glow: 'linear-gradient(90deg,#2ee0d0,#0b8f86)', count: 14, jobs: [J('Gsquare','Mumbai creative adapts','Prem','sent yesterday'), J('Sidharth','Solitaire office branding','Vicky','sent 9 Dec'), J('GT','Carousel','Vicky','sent 9 Dec')] },
+      { name: 'Changes', cls: 'b-chg', glow: 'linear-gradient(90deg,#ff9a6b,#e2481f)', count: 5, jobs: [J('Solitaire','Hoarding adapts','Prem','client · round 2',1,'6 PM'), J('RLD','Digital zone flyer','Hem','Super Admin · round 1')] }
+    ];
+    return { theme, logo: theme === 'dark' ? '../design-system/assets/Logos/360bc-logo-on-dark.png' : '../design-system/assets/Logos/360bc-logo-on-light.png', cols };
+  }
+}
+</script>
+</body>
+</html>

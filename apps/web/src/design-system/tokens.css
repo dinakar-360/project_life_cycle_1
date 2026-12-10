@@ -1,0 +1,136 @@
+/* 360 BC — generated from tokens.json */
+@font-face { font-family: "Inter Display"; src: url("fonts/InterDisplay-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url("fonts/InterDisplay-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url("fonts/InterDisplay-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url("fonts/InterDisplay-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/Oswald-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/Oswald-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/Oswald-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/Oswald-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+:root, [data-theme="light"] {
+  --brand-red: #ef4046;
+  --brand-orange: #f24f35;
+  --brand-flame: #ff390c;
+  --brand-charcoal: #252525;
+  --brand-graphite: #3c3c3c;
+  --brand-grey: #828282;
+  --brand-soft-grey: #ebebeb;
+  --brand-snow: #f7f7f7;
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+  --liquid-crimson: #e11d48;
+  --liquid-plum: #a3124f;
+  --liquid-magenta: #ff2d87;
+  --liquid-cobalt: #2f4bff;
+  --liquid-teal: #00c2b8;
+  --liquid-amber: #ffb020;
+  --canvas: #f4f1f1;
+  --surface-100: var(--brand-snow);
+  --surface-200: var(--brand-white);
+  --surface-300: var(--brand-soft-grey);
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --track: rgba(0, 0, 0, 0.06);
+  --ink: #1c1c1e;
+  --ink-muted: #4d4d4d;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-control: var(--brand-grey);
+  --accent: var(--brand-red);
+  --accent-fill: #d42b31;
+  --on-accent: #ffffff;
+  --accent-text: #c41f2b;
+  --focus-ring: var(--ink);
+  --status-neutral-bg: rgba(0, 0, 0, 0.06);
+  --status-neutral-fg: #4d4d4d;
+  --status-progress-bg: rgba(47, 91, 255, 0.12);
+  --status-progress-fg: #1d4ed8;
+  --status-review-bg: rgba(245, 158, 11, 0.18);
+  --status-review-fg: #7a4300;
+  --status-client-bg: rgba(13, 148, 136, 0.14);
+  --status-client-fg: #0b6363;
+  --status-changes-bg: rgba(242, 79, 53, 0.15);
+  --status-changes-fg: #a32d10;
+  --status-approved-bg: rgba(22, 163, 74, 0.14);
+  --status-approved-fg: #166534;
+  --status-urgent-bg: rgba(225, 29, 72, 0.13);
+  --status-urgent-fg: #b0102e;
+  --shadow-sm: 0px 10px 24px 0px rgba(0, 0, 0, 0.16);
+  --shadow-lg: 0px 18px 40px 0px rgba(0, 0, 0, 0.18);
+  --shadow-glass: inset 0px 1px 0px rgba(255, 255, 255, 0.9), 0px 24px 60px rgba(70, 16, 32, 0.12);
+  --shadow-glow: 0px 10px 24px rgba(212, 43, 49, 0.32), inset 0px 1px 0px rgba(255, 255, 255, 0.35);
+}
+[data-theme="dark"] {
+  --canvas: #07070a;
+  --surface-100: var(--brand-black);
+  --surface-200: var(--brand-charcoal);
+  --surface-300: var(--brand-graphite);
+  --glass: rgba(24, 22, 28, 0.58);
+  --glass-strong: rgba(32, 30, 38, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --track: rgba(255, 255, 255, 0.1);
+  --ink: #ffffff;
+  --ink-muted: #b4b4bc;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-control: #7a7a7a;
+  --accent: var(--brand-red);
+  --accent-fill: #d42b31;
+  --on-accent: #ffffff;
+  --accent-text: #ff7a8a;
+  --focus-ring: var(--ink);
+  --status-neutral-bg: rgba(255, 255, 255, 0.1);
+  --status-neutral-fg: #d0d0d6;
+  --status-progress-bg: rgba(96, 140, 255, 0.18);
+  --status-progress-fg: #9dbcff;
+  --status-review-bg: rgba(245, 158, 11, 0.18);
+  --status-review-fg: #ffd27a;
+  --status-client-bg: rgba(45, 212, 191, 0.16);
+  --status-client-fg: #7ce8de;
+  --status-changes-bg: rgba(255, 120, 80, 0.18);
+  --status-changes-fg: #ffab8f;
+  --status-approved-bg: rgba(34, 197, 94, 0.16);
+  --status-approved-fg: #86e5a8;
+  --status-urgent-bg: rgba(255, 64, 96, 0.2);
+  --status-urgent-fg: #ff9aaa;
+  --shadow-sm: 0px 10px 24px 0px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0px 18px 40px 0px rgba(0, 0, 0, 0.6);
+  --shadow-glass: inset 0px 1px 0px rgba(255, 255, 255, 0.08), 0px 24px 60px rgba(0, 0, 0, 0.55);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+  --radius-button: 14px;
+  --radius-md: 12px;
+  --radius-inner: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 1000px;
+  --gradient-liquid: linear-gradient(135deg, #e11d48 0%, #d42b31 45%, #a3124f 100%);
+  --gradient-hero: radial-gradient(circle at 92% 8%, #ff963cf2, #ff963c00 42%), radial-gradient(circle at 0% 120%, #ff2d87d9, #ff2d8700 55%), linear-gradient(140deg, #c8102e, #6e0b3a);
+  --gradient-text: linear-gradient(100deg, #d42b31, #a3124f);
+  --gradient-text-dark: linear-gradient(100deg, #ff6b70, #ff8fc8);
+  --gradient-progress: linear-gradient(90deg, #ff2d87, #ef4046, #ffb020);
+  --blur-glass: 28px;
+  --blur-blob: 70px;
+  --font-sans: "Inter Display", Arial, sans-serif;
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+}
+.display { font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 700; }
+.hero-num { font-family: var(--font-display); font-size: 64px; line-height: 1; font-weight: 600; }
+.kpi { font-family: var(--font-display); font-size: 48px; line-height: 1; font-weight: 600; letter-spacing: -0.01em; }
+.eyebrow { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; }
+.h1 { font-family: var(--font-sans); font-size: 48px; line-height: 1.04; font-weight: 600; letter-spacing: -0.02em; }
+.h2 { font-family: var(--font-sans); font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.h3 { font-family: var(--font-sans); font-size: 20px; line-height: 1.2; font-weight: 600; }
+.body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 1.4; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 1.4; font-weight: 400; }
+.body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 500; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 1.35; font-weight: 400; }

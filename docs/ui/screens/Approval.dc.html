@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Creative approval</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Inter Display";src:url(../design-system/fonts/InterDisplay-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-600.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Oswald";src:url(../design-system/fonts/Oswald-700.woff2) format("woff2");font-weight:700}
+body{margin:0}
+.app{--bg:#f4f1f1;--blob:.5;--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.86);--gline:rgba(255,255,255,.95);--gsh:inset 0 1px 0 rgba(255,255,255,.9),0 24px 60px rgba(70,16,32,.12);--ink:#1c1c1e;--mute:#4d4d4d;--line:rgba(0,0,0,.08);--track:rgba(0,0,0,.06);--red:#ef4046;--rtext:#c41f2b;--liq:linear-gradient(135deg,#e11d48 0%,#d42b31 45%,#a3124f 100%);--gt:linear-gradient(100deg,#d42b31,#a3124f);--neu-b:rgba(0,0,0,.06);--neu-f:#4d4d4d;--pro-b:rgba(47,91,255,.12);--pro-f:#1d4ed8;--rev-b:rgba(245,158,11,.18);--rev-f:#7a4300;--cli-b:rgba(13,148,136,.14);--cli-f:#0b6363;--chg-b:rgba(242,79,53,.15);--chg-f:#a32d10;--ok-b:rgba(22,163,74,.14);--ok-f:#166534;--urg-b:rgba(225,29,72,.13);--urg-f:#b0102e}
+.app[data-theme="dark"]{--bg:#07070a;--blob:.62;--glass:rgba(24,22,28,.58);--glass2:rgba(32,30,38,.72);--gline:rgba(255,255,255,.12);--gsh:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.55);--ink:#fff;--mute:#b4b4bc;--line:rgba(255,255,255,.1);--track:rgba(255,255,255,.1);--rtext:#ff7a8a;--gt:linear-gradient(100deg,#ff6b70,#ff8fc8);--neu-b:rgba(255,255,255,.1);--neu-f:#d0d0d6;--pro-b:rgba(96,140,255,.18);--pro-f:#9dbcff;--rev-b:rgba(245,158,11,.18);--rev-f:#ffd27a;--cli-b:rgba(45,212,191,.16);--cli-f:#7ce8de;--chg-b:rgba(255,120,80,.18);--chg-f:#ffab8f;--ok-b:rgba(34,197,94,.16);--ok-f:#86e5a8;--urg-b:rgba(255,64,96,.2);--urg-f:#ff9aaa}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:var(--blob);pointer-events:none}
+.glass{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--gline);box-shadow:var(--gsh);border-radius:28px;box-sizing:border-box;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:1000px;font:500 12px/16px "Inter Display",Arial,sans-serif;white-space:nowrap}
+.badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent);flex:none}
+.b-neu{background:var(--neu-b);color:var(--neu-f)}.b-pro{background:var(--pro-b);color:var(--pro-f)}.b-rev{background:var(--rev-b);color:var(--rev-f)}.b-cli{background:var(--cli-b);color:var(--cli-f)}.b-chg{background:var(--chg-b);color:var(--chg-f)}.b-ok{background:var(--ok-b);color:var(--ok-f)}.b-urg{background:var(--urg-b);color:var(--urg-f)}
+.nav{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:12px 0;border-radius:18px;color:var(--mute);text-decoration:none;font:500 12px/16px "Inter Display",Arial,sans-serif;transition:background .15s}
+.nav:hover{background:var(--track);color:var(--ink)}.nav.on{color:#fff;background:var(--liq);box-shadow:0 10px 24px rgba(212,43,49,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;border:1px solid transparent;font:500 14px/1.2 "Inter Display",Arial,sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s,filter .15s;color:var(--ink);background:transparent}
+.btn:hover{transform:translateY(-1px)}.btn:focus-visible,.nav:focus-visible,.tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.p{background:var(--liq);color:#fff;box-shadow:0 10px 24px rgba(212,43,49,.32),inset 0 1px 0 rgba(255,255,255,.35)}.p:hover{filter:brightness(1.06)}
+.g{background:var(--glass2);border-color:var(--gline);box-shadow:var(--gsh);backdrop-filter:blur(20px)}.sm{padding:8px 14px;font-size:12px;border-radius:12px}
+.seg{display:inline-flex;gap:4px;padding:5px;border-radius:1000px;background:var(--track);border:1px solid var(--line)}
+.tab{border:0;cursor:pointer;padding:9px 16px;border-radius:1000px;background:transparent;color:var(--mute);font:500 13px/1 "Inter Display",Arial,sans-serif}.tab.on{background:var(--liq);color:#fff;box-shadow:0 6px 16px rgba(212,43,49,.3)}
+.lbl{font:500 12px/16px Oswald,"Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.gt{background:var(--gt);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num{font:600 48px/1 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.01em}
+.row:hover{background:var(--track)}
+</style>
+</helmet>
+<div class="app" data-theme="{{theme}}" style="position:relative;min-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter Display',Arial,sans-serif">
+<div aria-hidden="true">
+<span class="blob" style="width:640px;height:640px;left:-180px;top:-240px;background:radial-gradient(circle at 40% 40%,#ff6a3d,#ef4046 45%,transparent 70%)"></span>
+<span class="blob" style="width:520px;height:520px;left:38%;top:-260px;background:radial-gradient(circle,#ffb020,transparent 66%)"></span>
+<span class="blob" style="width:620px;height:620px;right:-200px;top:80px;background:radial-gradient(circle,#ff2d87,transparent 64%)"></span>
+<span class="blob" style="width:760px;height:760px;left:22%;bottom:-420px;background:radial-gradient(circle,#2f4bff,transparent 62%)"></span>
+<span class="blob" style="width:420px;height:420px;right:12%;bottom:-160px;background:radial-gradient(circle,#00c2b8,transparent 64%)"></span>
+</div>
+<div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:24px;padding:24px;box-sizing:border-box">
+<nav aria-label="Main" class="glass" style="flex:1 1 100px;max-width:108px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px">
+<img src="{{logo}}" alt="360 BC The Brand Club" style="width:78px;height:auto;margin-bottom:18px">
+<a class="nav " href="Main.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="11" y="3" width="6" height="6" rx="2"/><rect x="3" y="11" width="6" height="6" rx="2"/><rect x="11" y="11" width="6" height="6" rx="2"/></svg>Home</a>
+<a class="nav " href="JobBoard.dc.html"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="4" height="14" rx="1.5"/><rect x="8" y="3" width="4" height="9" rx="1.5"/><rect x="13" y="3" width="4" height="11" rx="1.5"/></svg>Jobs</a>
+<a class="nav on" href="#" aria-current="page" style="position:relative"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/></svg>Approvals<span aria-label="9 waiting" style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:1000px;background:#fff;color:#c41f2b;font:600 11px/18px 'Inter Display',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)">9</span></a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h14v10H3zM7 7V4h6v3"/></svg>Clients</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Stats</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2.5 17c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.2.6 2 1.9 2.3 3.5"/></svg>Team</a>
+<a class="nav" href="#"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M8 10h4M8 13h4"/></svg>Reports</a>
+</nav>
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:22px">
+<header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;padding:8px 4px 0">
+<div>
+<a href="Main.dc.html" class="glass" style="display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:1000px;color:var(--ink);font-size:13px;font-weight:500;text-decoration:none"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 7H3M6.5 3.5 3 7l3.5 3.5"/></svg>Approvals · 4 of 9</a>
+<div class="lbl" style="margin-top:16px">Challani · Newspaper AD</div>
+<h1 style="margin:6px 0 10px;font-size:48px;line-height:1.04;font-weight:600;letter-spacing:-.02em">Avadi <span class="gt">expo AD</span></h1>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><span class="badge b-urg"><i></i>Rush · due 2 PM</span><span class="badge b-rev"><i></i>Admin review</span><span class="badge b-neu"><i></i>Round 2</span></div>
+</div>
+<div style="display:flex;gap:12px"><button class="btn g" style="border-radius:1000px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download</button><button class="btn g" style="border-radius:1000px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Open in NAS</button></div>
+</header>
+
+<ol aria-label="Approval chain" class="glass" style="list-style:none;margin:0;padding:18px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-radius:1000px">
+<li style="display:flex;align-items:center;gap:10px;font-size:14px"><span aria-hidden="true" style="width:28px;height:28px;border-radius:1000px;background:linear-gradient(135deg,#22c55e,#0f6b3a);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(22,163,74,.35)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7.5 2.5 2.5L11 4.5"/></svg></span><span><b style="font-weight:600">Designer</b> <span style="color:var(--mute)">· Jayaprakash, 11:52 AM</span></span></li>
+<li aria-hidden="true" style="flex:1 1 32px;min-width:32px;height:4px;border-radius:1000px;background:linear-gradient(90deg,#22c55e,#ef4046)"></li>
+<li style="display:flex;align-items:center;gap:10px;font-size:14px"><span aria-hidden="true" style="width:28px;height:28px;border-radius:1000px;background:var(--liq);box-shadow:0 0 0 6px rgba(239,64,70,.18),0 0 24px rgba(239,64,70,.6)"></span><b style="font-weight:600">Admin · you</b></li>
+<li aria-hidden="true" style="flex:1 1 32px;min-width:32px;height:4px;border-radius:1000px;background:var(--track)"></li>
+<li style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)"><span aria-hidden="true" style="width:28px;height:28px;border-radius:1000px;border:2px dashed var(--mute);box-sizing:border-box"></span>Super Admin</li>
+<li aria-hidden="true" style="flex:1 1 32px;min-width:32px;height:4px;border-radius:1000px;background:var(--track)"></li>
+<li style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)"><span aria-hidden="true" style="width:28px;height:28px;border-radius:1000px;border:2px dashed var(--mute);box-sizing:border-box"></span>Client</li>
+<li aria-hidden="true" style="flex:1 1 32px;min-width:32px;height:4px;border-radius:1000px;background:var(--track)"></li>
+<li style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)"><span aria-hidden="true" style="width:28px;height:28px;border-radius:1000px;border:2px dashed var(--mute);box-sizing:border-box"></span>Done</li>
+</ol>
+
+<section style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0;position:relative;overflow:hidden;border-radius:32px;padding:20px;background:#0c0b10;box-shadow:0 30px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:16px">
+<span aria-hidden="true" style="position:absolute;width:420px;height:420px;left:-120px;top:-160px;border-radius:50%;background:radial-gradient(circle,#ef4046,transparent 65%);filter:blur(60px);opacity:.55"></span>
+<span aria-hidden="true" style="position:absolute;width:460px;height:460px;right:-140px;bottom:-200px;border-radius:50%;background:radial-gradient(circle,#2f4bff,transparent 65%);filter:blur(60px);opacity:.5"></span>
+<div style="position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;color:#fff">
+<div class="seg" role="group" aria-label="Version" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14)"><button class="tab" style="color:#d6d6dc">v1 · 9 Dec</button><button class="tab on" aria-pressed="true">v2 · today</button></div>
+<div style="display:flex;gap:8px"><button class="btn sm" aria-label="Zoom out" style="color:#fff;background:rgba(255,255,255,.12);width:36px;padding:8px 0">−</button><span style="font-size:13px;align-self:center;color:#d6d6dc">100%</span><button class="btn sm" aria-label="Zoom in" style="color:#fff;background:rgba(255,255,255,.12);width:36px;padding:8px 0">+</button><button class="btn sm" style="color:#fff;background:rgba(255,255,255,.12)">Compare v1</button></div>
+</div>
+<div data-picture-slot="contain" style="position:relative;width:100%;aspect-ratio:4 / 3;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#d6d6dc;display:flex;align-items:center;justify-content:center;font-size:14px">Creative preview: drop the AD here</div>
+<div style="position:relative;display:flex;flex-wrap:wrap;gap:8px">
+<span style="padding:6px 12px;border-radius:1000px;background:rgba(255,255,255,.1);color:#ececf0;font-size:12px">25 × 33 cm</span><span style="padding:6px 12px;border-radius:1000px;background:rgba(255,255,255,.1);color:#ececf0;font-size:12px">CMYK · 300 dpi</span><span style="padding:6px 12px;border-radius:1000px;background:rgba(255,255,255,.1);color:#ececf0;font-size:12px">PDF + JPG · 18.4 MB</span><span style="padding:6px 12px;border-radius:1000px;background:rgba(255,255,255,.1);color:#ececf0;font-size:12px">Illustrator</span>
+</div>
+</div>
+
+<aside style="flex:1 1 350px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div class="glass" style="padding:24px;display:flex;flex-direction:column;gap:14px">
+<div><div class="lbl">Your decision</div><h2 style="margin:4px 0 0;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em">Approve or send back</h2></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="Quick reasons"><button class="btn g sm" style="border-radius:1000px">Copy</button><button class="btn g sm" style="border-radius:1000px">Colours</button><button class="btn g sm" style="border-radius:1000px">Logo lock-up</button><button class="btn g sm" style="border-radius:1000px">Size / bleed</button></div>
+<label for="note" style="font-size:14px;font-weight:500">Note to Jayaprakash</label>
+<textarea id="note" rows="3" placeholder="What should change? Name the layer, copy or colour." style="font:400 16px/1.4 'Inter Display',Arial,sans-serif;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:14px;resize:vertical"></textarea>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn g" style="flex:1 1 140px">Request changes</button><button class="btn p" style="flex:2 1 200px">Approve · send to Super Admin</button></div>
+</div>
+<div class="glass" style="padding:24px">
+<div class="lbl" style="margin-bottom:14px">Job details</div>
+<dl style="display:grid;grid-template-columns:auto 1fr;gap:12px 18px;margin:0;font-size:14px">
+<dt style="color:var(--mute)">Client</dt><dd style="margin:0;font-weight:500">Challani</dd>
+<dt style="color:var(--mute)">Type</dt><dd style="margin:0;font-weight:500">Newspaper AD</dd>
+<dt style="color:var(--mute)">Assigned</dt><dd style="margin:0;font-weight:500">9 Dec, 6:10 PM by you</dd>
+<dt style="color:var(--mute)">Deadline</dt><dd style="margin:0;font-weight:600;color:var(--rtext)">Today, 2:00 PM</dd>
+<dt style="color:var(--mute)">Time spent</dt><dd style="margin:0;font-weight:500">3 h 45 min</dd>
+</dl>
+</div>
+<div class="glass" style="padding:24px">
+<div class="lbl" style="margin-bottom:10px">Activity</div>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="4">
+<div style="display:flex;gap:14px;font-size:14px">
+<div aria-hidden="true" style="display:flex;flex-direction:column;align-items:center;flex:none;width:12px"><span style="width:10px;height:10px;border-radius:50%;margin-top:5px;background:{{l.dot}};box-shadow:0 0 10px {{l.glow}}"></span><span style="flex:1;width:2px;min-height:18px;background:var(--line);margin-top:4px"></span></div>
+<div style="padding-bottom:14px"><div style="color:var(--mute);font-size:12px">{{l.t}}</div><div style="margin-top:2px;line-height:1.4">{{l.x}}</div></div>
+</div>
+</sc-for>
+</div>
+</aside>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'light';
+    return {
+      theme,
+      logo: theme === 'dark' ? '../design-system/assets/Logos/360bc-logo-on-dark.png' : '../design-system/assets/Logos/360bc-logo-on-light.png',
+      log: [
+        { t: '11:52 AM', x: 'Jayaprakash uploaded v2: larger expo dates, logo lock-up fixed', dot: '#2f5bff', glow: 'rgba(47,91,255,.6)' },
+        { t: '10:30 AM', x: 'You requested changes on v1: dates hard to read at print size', dot: '#f24f35', glow: 'rgba(242,79,53,.6)' },
+        { t: '9:40 AM', x: 'Jayaprakash sent v1 for Admin review', dot: '#f59e0b', glow: 'rgba(245,158,11,.6)' },
+        { t: '9 Dec', x: 'You assigned the job, marked Rush, due 10 Dec 2 PM', dot: '#8a8a94', glow: 'rgba(138,138,148,.5)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

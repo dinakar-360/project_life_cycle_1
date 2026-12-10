@@ -1,0 +1,31 @@
+<!-- @dsCard height=288 -->
+<div style="position:relative;width:960px;height:288px;overflow:hidden;background:var(--surface-100)">
+  <svg width="480" height="288" viewBox="0 0 480 288" style="position:absolute;left:480px;top:0" aria-hidden="true">
+    <!--
+      blocks: brand-red slab 256x268 (bleeds top), ink block 200x148 (bleeds top + right), brand-orange disc r56, brand-flame dot r12
+      arrangement: one tall red slab with satellites, the way the logo puts the red 360 first and the rest beside it
+      pattern: literal motif, the orbit through the logo's 0, as two ring arcs and a planet cut from the red slab in surface-100; it is the one shape only 360 BC owns
+      scales: radius-lg on slab and block; ring stroke = space-2; gaps space-4 (16) and space-6 (24); disc = half its short side
+    -->
+    <style>
+      .red{fill:var(--brand-red)} .ink{fill:var(--ink)} .orange{fill:var(--brand-orange)} .flame{fill:var(--brand-flame)}
+      .lg{rx:var(--radius-lg);ry:var(--radius-lg)}
+      .ring{fill:none;stroke:var(--surface-100);stroke-width:var(--space-2);stroke-linecap:round}
+      .cut{fill:var(--surface-100)}
+    </style>
+    <defs><clipPath id="slab"><rect x="24" y="-28" width="256" height="268" rx="28"/></clipPath></defs>
+    <rect class="red lg" x="24" y="-28" width="256" height="268"/>
+    <g clip-path="url(#slab)">
+      <ellipse class="ring" cx="152" cy="124" rx="150" ry="52" transform="rotate(-34 152 124)"/>
+      <ellipse class="ring" cx="152" cy="124" rx="96" ry="32" transform="rotate(-34 152 124)"/>
+      <circle class="cut" cx="226" cy="56" r="16"/>
+    </g>
+    <rect class="ink lg" x="304" y="-28" width="200" height="148"/>
+    <circle class="orange" cx="360" cy="200" r="56"/>
+    <circle class="flame" cx="448" cy="252" r="12"/>
+  </svg>
+  <div style="position:absolute;left:40px;bottom:40px;max-width:440px">
+    <div style="font-family:var(--font-display);font-weight:700;font-size:120px;line-height:.92;color:var(--ink)">360 BC</div>
+    <div style="margin-top:12px;font-family:var(--font-sans);font-size:14px;line-height:1.4;color:var(--ink-muted)">Brand system for the studio's project life cycle app.</div>
+  </div>
+</div>
