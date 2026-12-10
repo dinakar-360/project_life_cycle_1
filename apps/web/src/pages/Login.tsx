@@ -1,29 +1,29 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import logoDark from '../assets/logos/360bc-logo-on-dark.png';
 import logoLight from '../assets/logos/360bc-logo-on-light.png';
 import { Blobs } from '../components/AppShell';
 import { Icon } from '../components/Icon';
-import { ROLE_LABEL, USERS } from '../data/mock';
+import { DEMO_ACCOUNTS } from '../data/mock';
 import { useSession } from '../lib/session';
-
-const DEMO = ['sa', 'dinakar', 'hem', 'ram'];
 
 export function Login() {
   const { user, signIn, theme, toggleTheme } = useSession();
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return setError('Enter your work email.');
-    if (!signIn(email)) return setError('That email isn’t on the studio team. Check it, or ask the Super Admin.');
-    navigate('/');
+  async function go(e: string, p: string) {
+    if (!e.trim()) return setError('Enter your work email.');
+    if (!p) return setError('Enter your password.');
+    setBusy(true);
+    setError((await signIn(e.trim(), p)) ?? '');
+    setBusy(false);
   }
+  const submit = (ev: FormEvent) => { ev.preventDefault(); go(email, password); };
 
   return (
     <div className="liquid">
@@ -49,20 +49,18 @@ export function Login() {
             <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
           {error && <p className="field-error" role="alert">{error}</p>}
-          <button type="submit" className="bc-btn bc-btn--primary bc-btn--lg">Sign in</button>
-          <div className="notice">
-            <b style={{ color: 'var(--ink)' }}>Preview build.</b> Passwords aren’t checked yet; real sign-in arrives in Phase 3. Pick a role to look around:
-            <div className="demo-users" style={{ marginTop: 10 }}>
-              {DEMO.map((id) => {
-                const u = USERS.find((x) => x.id === id)!;
-                return (
-                  <button key={id} type="button" className="bc-btn bc-btn--secondary bc-btn--sm bc-btn--round" onClick={() => { signIn(u.email); navigate('/'); }}>
-                    {u.name === 'Studio head' ? 'Super Admin' : `${u.name} · ${ROLE_LABEL[u.role]}`}
-                  </button>
-                );
-              })}
+          <button type="submit" className="bc-btn bc-btn--primary bc-btn--lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <p className="caption">Forgot your password? Ask the Super Admin to reset it.</p>
+          {DEMO_ACCOUNTS && ((demo) => (
+            <div className="notice">
+              <b style={{ color: 'var(--ink)' }}>Development build.</b> Sign in as a demo account:
+              <div className="demo-users" style={{ marginTop: 10 }}>
+                {demo.people.map(([label, mail]) => (
+                  <button key={mail} type="button" className="bc-btn bc-btn--secondary bc-btn--sm bc-btn--round" disabled={busy} onClick={() => go(mail, demo.password)}>{label}</button>
+                ))}
+              </div>
             </div>
-          </div>
+          ))(DEMO_ACCOUNTS)}
         </form>
       </div>
     </div>

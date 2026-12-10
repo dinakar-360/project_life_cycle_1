@@ -1,10 +1,9 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import logoDark from '../assets/logos/360bc-logo-on-dark.png';
 import logoLight from '../assets/logos/360bc-logo-on-light.png';
-import type { Role } from '../data/types';
 import { useSession, useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { isStaff } from '../lib/workflow';
+import { isStaff, type Role } from '@cycle360/shared';
 import { Icon, type IconName } from './Icon';
 
 export function Blobs() {
@@ -26,6 +25,7 @@ const STAFF_NAV: NavDef[] = [
   { to: '/stats', label: 'Stats', icon: 'stats' },
   { to: '/team', label: 'Team', icon: 'team' },
   { to: '/reports', label: 'Reports', icon: 'reports' },
+  { to: '/account', label: 'Account', icon: 'key' },
 ];
 
 const MEMBER_NAV: NavDef[] = [
@@ -34,6 +34,7 @@ const MEMBER_NAV: NavDef[] = [
   { to: '/upload', label: 'Upload', icon: 'upload' },
   { to: '/time', label: 'Time log', icon: 'clock' },
   { to: '/my-stats', label: 'My stats', icon: 'stats' },
+  { to: '/account', label: 'Account', icon: 'key' },
 ];
 
 export function useApprovalCount(role: Role) {
@@ -68,7 +69,7 @@ export function AppShell() {
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
-          <button type="button" className="nav-item" onClick={() => { signOut(); navigate('/login'); }}>
+          <button type="button" className="nav-item" onClick={async () => { await signOut(); navigate('/login'); }}>
             <Icon name="logout" />
             Sign out
           </button>

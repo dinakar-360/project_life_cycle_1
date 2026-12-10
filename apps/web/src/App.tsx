@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AppShell } from './components/AppShell';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { Role } from '@cycle360/shared';
+import { AppShell, Blobs } from './components/AppShell';
 import { ToastProvider } from './components/ui';
-import type { Role } from './data/types';
 import { SessionProvider, useSession } from './lib/session';
 import { JobsProvider } from './lib/store';
+import { Account } from './pages/Account';
 import { AdminHome } from './pages/AdminHome';
 import { ApprovalDetail } from './pages/ApprovalDetail';
 import { Approvals } from './pages/Approvals';
@@ -13,13 +14,20 @@ import { DesignerHome } from './pages/DesignerHome';
 import { JobBoard } from './pages/JobBoard';
 import { Login } from './pages/Login';
 import { SuperAdminHome } from './pages/SuperAdminHome';
+import { Team } from './pages/Team';
 
 const STAFF: Role[] = ['admin', 'super_admin'];
-const MEMBERS: Role[] = ['designer', 'editor', 'retoucher'];
+const MEMBERS: Role[] = ['member'];
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user } = useSession();
-  return user ? children : <Navigate to="/login" replace />;
+  const { user, checking } = useSession();
+  const { pathname } = useLocation();
+  if (checking) {
+    return <div className="liquid"><Blobs /><div className="login"><p className="lead" role="status">Opening Cycle 360…</p></div></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.mustChangePassword && pathname !== '/account') return <Navigate to="/account" replace />;
+  return children;
 }
 
 function Only({ roles, children }: { roles: Role[]; children: ReactNode }) {
@@ -37,8 +45,8 @@ function Home() {
 export default function App() {
   return (
     <SessionProvider>
-      <JobsProvider>
-        <ToastProvider>
+      <ToastProvider>
+        <JobsProvider>
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -47,9 +55,10 @@ export default function App() {
                 <Route path="jobs" element={<JobBoard />} />
                 <Route path="approvals" element={<Only roles={STAFF}><Approvals /></Only>} />
                 <Route path="approvals/:id" element={<ApprovalDetail />} />
+                <Route path="team" element={<Only roles={STAFF}><Team /></Only>} />
+                <Route path="account" element={<Account />} />
                 <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 4" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
                 <Route path="stats" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Statistics" text="Day, week, month and year views of delivered, ongoing, pending and cancelled jobs, calculated from real data." /></Only>} />
-                <Route path="team" element={<Only roles={STAFF}><ComingSoon phase="Phase 3 · Phase 5" title="Team" text="Users and roles (Phase 3), then each person’s performance and calculated rating (Phase 5)." /></Only>} />
                 <Route path="reports" element={<Only roles={STAFF}><ComingSoon phase="Phase 6" title="Reports" text="Client reports as PDF and PPT in the client’s style, through Admin and Super Admin approval before sending." /></Only>} />
                 <Route path="upload" element={<Only roles={MEMBERS}><Navigate to="/#upload" replace /></Only>} />
                 <Route path="time" element={<Only roles={MEMBERS}><ComingSoon phase="Phase 4" title="Time log" text="Your timer sessions per job, shift hours and extended rush days." /></Only>} />
@@ -58,8 +67,8 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
-        </ToastProvider>
-      </JobsProvider>
+        </JobsProvider>
+      </ToastProvider>
     </SessionProvider>
   );
 }

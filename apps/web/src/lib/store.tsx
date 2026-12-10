@@ -1,103 +1,105 @@
-// In-memory job store for the Phase 1 demo. Phase 3 swaps the reducer for API calls
-// and live updates from the server; the screens keep using the same hooks.
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { JOBS, USERS } from '../data/mock';
-import type { Job, Priority, User } from '../data/types';
-import { changesFromRole, nextOnApprove } from './workflow';
+// Jobs from the server. Screens read `jobs` and call `dispatch`; every change goes through the API,
+// which enforces the life-cycle rules. Phase 4 adds live updates; until then the list refreshes
+// every 30 seconds and whenever the window regains focus.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { ClientDTO, CreateJobInput, JobDTO, JobTypeDTO, UserDTO } from '@cycle360/shared';
+import { useToast } from '../components/ui';
+import type { Job } from '../data/types';
+import { api, ApiFailure } from './api';
+import { present } from './present';
+import { useSession } from './session';
 
 type Action =
-  | { type: 'approve'; id: string; by: User }
-  | { type: 'requestChanges'; id: string; by: User; note: string }
-  | { type: 'start'; id: string; by: User }
-  | { type: 'submit'; id: string; by: User; note: string }
-  | { type: 'create'; job: NewJob; by: User };
-
-export interface NewJob {
-  client: string;
-  title: string;
-  type: string;
-  kind: string;
-  assigneeId: string;
-  priority: Priority;
-  due: string;
-}
-
-const now = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-const nameOf = (id: string) => USERS.find((u) => u.id === id)?.name ?? id;
-
-function reducer(jobs: Job[], a: Action): Job[] {
-  if (a.type === 'create') {
-    const id = `j-${Date.now().toString(36)}`;
-    const j: Job = {
-      id, ...a.job, stage: 'assigned', round: 1, versions: [], dueToday: a.job.due.startsWith('Today'),
-      sub: `${a.job.priority === 'rush' ? 'Rush' : a.job.priority === 'high' ? 'High' : 'Normal'} priority · due ${a.job.due}`,
-      log: [{ t: now(), text: `${a.by.name} assigned the job to ${nameOf(a.job.assigneeId)}`, tone: 'neutral' }],
-      assignedAt: `Today, ${now()}`, timeSpent: '0 min',
-    };
-    return [j, ...jobs];
-  }
-  return jobs.map((j) => {
-    if (j.id !== a.id) return j;
-    const t = now();
-    switch (a.type) {
-      case 'approve': {
-        const stage = nextOnApprove(j.stage);
-        const text =
-          j.stage === 'with_client' ? `${a.by.name} recorded: client approved` :
-          stage === 'with_client' ? `${a.by.name} gave final approval; ready to send to the client` :
-          `${a.by.name} approved v${j.versions.length || 1}; sent to Super Admin`;
-        const sub =
-          stage === 'approved' ? 'client approved just now' :
-          stage === 'with_client' ? 'sent to client just now' :
-          `Admin approved by ${a.by.name}, ${t}`;
-        return { ...j, stage, sub, changes: undefined, log: [{ t, text, tone: stage === 'approved' ? 'approved' : stage === 'with_client' ? 'client' : 'review' }, ...j.log] };
-      }
-      case 'requestChanges': {
-        const from = changesFromRole(a.by.role, j.stage);
-        const by = from === 'client' ? `${j.client} (recorded by ${a.by.name})` : a.by.name;
-        return {
-          ...j, stage: 'changes', round: j.round + 1, sub: `${from === 'client' ? 'client' : a.by.name} · round ${j.round + 1}`,
-          changes: { from, by, note: a.note, at: t },
-          log: [{ t, text: `${by} requested changes on v${j.versions.length || 1}: ${a.note}`, tone: 'changes' }, ...j.log],
-        };
-      }
-      case 'start':
-        return { ...j, stage: 'in_progress', progress: 5, sub: `since ${t}`, log: [{ t, text: `${a.by.name} started the job`, tone: 'progress' }, ...j.log] };
-      case 'submit': {
-        const n = j.versions.length + 1;
-        return {
-          ...j, stage: 'admin_review', progress: undefined, sub: `v${n} · sent just now`, changes: undefined,
-          versions: [...j.versions, { n, date: 'today', note: a.note }],
-          log: [{ t, text: `${a.by.name} uploaded v${n} and sent it for Admin review${a.note ? `: ${a.note}` : ''}`, tone: 'review' }, ...j.log],
-        };
-      }
-    }
-  });
-}
+  | { type: 'approve'; id: string }
+  | { type: 'requestChanges'; id: string; note: string; reasons?: string[] }
+  | { type: 'start'; id: string }
+  | { type: 'submit'; id: string; note: string }
+  | { type: 'create'; job: CreateJobInput };
 
 interface Store {
   jobs: Job[];
-  dispatch: (a: Action) => void;
+  loading: boolean;
+  error: string | null;
+  dispatch: (a: Action & { by?: UserDTO }) => Promise<boolean>;
   byId: (id: string) => Job | undefined;
+  refresh: () => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
 
-// Keep demo changes across reloads within this browser tab.
-const KEY = 'cycle360.demoJobs.v1';
-function load(seed: Job[]): Job[] {
-  try {
-    const saved = sessionStorage.getItem(KEY);
-    return saved ? (JSON.parse(saved) as Job[]) : seed;
-  } catch {
-    return seed;
-  }
-}
-
 export function JobsProvider({ children }: { children: ReactNode }) {
-  const [jobs, dispatch] = useReducer(reducer, JOBS, load);
-  useEffect(() => sessionStorage.setItem(KEY, JSON.stringify(jobs)), [jobs]);
-  const value = useMemo(() => ({ jobs, dispatch, byId: (id: string) => jobs.find((j) => j.id === id) }), [jobs]);
+  const { user } = useSession();
+  const toast = useToast();
+  const [dtos, setDtos] = useState<JobDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0); // re-present labels ("2 h ago") every refresh
+
+  const refresh = useCallback(async () => {
+    if (!user || user.mustChangePassword) return;
+    try {
+      const r = await api.get<{ jobs: JobDTO[] }>('/jobs');
+      setDtos(r.jobs);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiFailure ? e.message : 'Couldn’t load jobs.');
+    } finally {
+      setLoading(false);
+      setTick((t) => t + 1);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) { setDtos([]); setLoading(true); return; }
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    const onFocus = () => refresh();
+    window.addEventListener('focus', onFocus);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
+  }, [user, refresh]);
+
+  const dispatch = useCallback(async (a: Action): Promise<boolean> => {
+    const replace = (job: JobDTO) => setDtos((list) => (list.some((j) => j.id === job.id) ? list.map((j) => (j.id === job.id ? job : j)) : [job, ...list]));
+    try {
+      if (a.type === 'create') {
+        replace((await api.post<{ job: JobDTO }>('/jobs', a.job)).job);
+        return true;
+      }
+      const current = dtos.find((j) => j.id === a.id);
+      if (!current) throw new ApiFailure(404, 'not_found', 'That job isn’t loaded. Refresh and try again.');
+      const rowVersion = current.rowVersion;
+      const path = `/jobs/${a.id}`;
+      let res: { job: JobDTO };
+      switch (a.type) {
+        case 'start': res = await api.post(`${path}/start`, { rowVersion }); break;
+        case 'submit': res = await api.post(`${path}/versions`, { rowVersion, note: a.note }); break;
+        case 'approve':
+          res = current.stage === 'with_client'
+            ? await api.post(`${path}/client-reply`, { rowVersion, decision: 'approved' })
+            : await api.post(`${path}/approve`, { rowVersion });
+          break;
+        case 'requestChanges':
+          res = current.stage === 'with_client'
+            ? await api.post(`${path}/client-reply`, { rowVersion, decision: 'changes', note: a.note })
+            : await api.post(`${path}/request-changes`, { rowVersion, note: a.note, reasons: a.reasons ?? [] });
+          break;
+      }
+      replace(res.job);
+      return true;
+    } catch (e) {
+      toast(e instanceof ApiFailure ? e.message : 'That didn’t work. Try again.', 'error');
+      if (e instanceof ApiFailure && e.status === 409) refresh();
+      return false;
+    }
+  }, [dtos, refresh, toast]);
+
+  const jobs = useMemo(() => {
+    const now = new Date();
+    return dtos.map((d) => present(d, now));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dtos, tick]);
+
+  const value = useMemo(() => ({ jobs, loading, error, dispatch, refresh, byId: (id: string) => jobs.find((j) => j.id === id) }), [jobs, loading, error, dispatch, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -105,4 +107,29 @@ export function useJobs() {
   const s = useContext(Ctx);
   if (!s) throw new Error('useJobs must be used inside JobsProvider');
   return s;
+}
+
+/** Team members (staff only), for assigning and the team load panel. */
+export function useTeam() {
+  const { user } = useSession();
+  const [users, setUsers] = useState<UserDTO[]>([]);
+  const reload = useCallback(async () => {
+    if (!user || user.role === 'member') return;
+    try { setUsers((await api.get<{ users: UserDTO[] }>('/users')).users); } catch { /* shown elsewhere */ }
+  }, [user]);
+  useEffect(() => { reload(); }, [reload]);
+  return { users, reload };
+}
+
+/** Job types and clients for the Assign form. */
+export function useLookups() {
+  const { user } = useSession();
+  const [jobTypes, setTypes] = useState<JobTypeDTO[]>([]);
+  const [clients, setClients] = useState<ClientDTO[]>([]);
+  useEffect(() => {
+    if (!user || user.role === 'member') return;
+    api.get<{ jobTypes: JobTypeDTO[] }>('/job-types').then((r) => setTypes(r.jobTypes)).catch(() => {});
+    api.get<{ clients: ClientDTO[] }>('/clients').then((r) => setClients(r.clients)).catch(() => {});
+  }, [user]);
+  return { jobTypes, clients };
 }

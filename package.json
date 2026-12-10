@@ -1,0 +1,22 @@
+{
+  "name": "cycle360",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:db": "docker compose up -d db",
+    "dev:server": "npm run dev -w @cycle360/server",
+    "dev:web": "npm run dev -w @cycle360/web",
+    "test": "npm test -w @cycle360/shared && npm test -w @cycle360/server",
+    "build": "npm run build -w @cycle360/web && npm run build -w @cycle360/server",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true
+  }
+}

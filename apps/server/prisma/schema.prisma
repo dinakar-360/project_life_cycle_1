@@ -1,0 +1,415 @@
+// Cycle 360 database. Mirrors docs/PHASE2_DATA_AND_API.md section 2.
+// Every change goes through a migration: `npm run db:migrate -w @cycle360/server`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  super_admin
+  admin
+  member
+}
+
+enum Stage {
+  assigned
+  in_progress
+  admin_review
+  superadmin_review
+  with_client
+  changes
+  approved
+  cancelled
+}
+
+enum Priority {
+  normal
+  high
+  rush
+}
+
+enum ReviewStep {
+  admin
+  super_admin
+  client
+}
+
+enum ReviewDecision {
+  approved
+  changes
+}
+
+enum FileKind {
+  brief
+  export
+  preview
+  approved
+  report
+}
+
+enum ReportStage {
+  draft
+  admin_review
+  superadmin_review
+  approved
+  sent
+}
+
+enum DayKind {
+  holiday
+  extended
+}
+
+// ── People and access ─────────────────────────────────────────────
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String
+  email              String    @unique
+  role               Role
+  title              String
+  passwordHash       String    @map("password_hash")
+  totpSecret         String?   @map("totp_secret")
+  isActive           Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  failedLogins       Int       @default(0) @map("failed_logins")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz
+
+  sessions      Session[]
+  assignedJobs  Job[]               @relation("assignee")
+  createdJobs   Job[]               @relation("assigner")
+  versions      Version[]
+  files         File[]
+  reviews       Review[]            @relation("decider")
+  recorded      Review[]            @relation("recorder")
+  events        JobEvent[]
+  timeEntries   TimeEntry[]
+  notifications Notification[]
+  reports       Report[]
+  snapshots     PerformanceSnapshot[]
+  auditEntries  AuditLog[]
+  calendarDays  CalendarDay[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  ip         String?
+  device     String?
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  entity    String?
+  entityId  String?  @map("entity_id")
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+// ── Clients and job types ─────────────────────────────────────────
+
+model Client {
+  id                  String    @id @default(uuid()) @db.Uuid
+  name                String    @unique
+  folderName          String    @map("folder_name")
+  brandPrimary        String?   @map("brand_primary")
+  brandSecondary      String?   @map("brand_secondary")
+  logoFileId          String?   @map("logo_file_id") @db.Uuid
+  adminApprovalEnough Boolean   @default(false) @map("admin_approval_enough")
+  isActive            Boolean   @default(true) @map("is_active")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz
+
+  contacts ClientContact[]
+  jobs     Job[]
+  reports  Report[]
+
+  @@map("clients")
+}
+
+model ClientContact {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  name      String
+  phone     String?
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  client Client @relation(fields: [clientId], references: [id])
+
+  @@map("client_contacts")
+}
+
+model JobType {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique
+  code         String
+  defaultHours Float    @default(6) @map("default_hours")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  jobs Job[]
+
+  @@map("job_types")
+}
+
+// ── Jobs and the life cycle ───────────────────────────────────────
+
+model Job {
+  id                String    @id @default(uuid()) @db.Uuid
+  clientId          String    @map("client_id") @db.Uuid
+  jobTypeId         String    @map("job_type_id") @db.Uuid
+  title             String
+  brief             String    @default("")
+  quantity          Int       @default(1)
+  assigneeId        String    @map("assignee_id") @db.Uuid
+  assignedById      String    @map("assigned_by_id") @db.Uuid
+  stage             Stage     @default(assigned)
+  stageBeforeCancel Stage?    @map("stage_before_cancel")
+  priority          Priority  @default(normal)
+  dueAt             DateTime  @map("due_at") @db.Timestamptz
+  round             Int       @default(1)
+  progress          Int?
+  folderPath        String?   @map("folder_path")
+  startedAt         DateTime? @map("started_at") @db.Timestamptz
+  firstSubmittedAt  DateTime? @map("first_submitted_at") @db.Timestamptz
+  clientApprovedAt  DateTime? @map("client_approved_at") @db.Timestamptz
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz
+  cancelReason      String?   @map("cancel_reason")
+  rowVersion        Int       @default(0) @map("row_version")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz
+
+  client      Client      @relation(fields: [clientId], references: [id])
+  jobType     JobType     @relation(fields: [jobTypeId], references: [id])
+  assignee    User        @relation("assignee", fields: [assigneeId], references: [id])
+  assignedBy  User        @relation("assigner", fields: [assignedById], references: [id])
+  versions    Version[]
+  files       File[]
+  reviews     Review[]
+  events      JobEvent[]
+  timeEntries TimeEntry[]
+  notes       Notification[]
+
+  @@index([stage])
+  @@index([assigneeId, stage])
+  @@index([clientId, createdAt])
+  @@index([dueAt])
+  @@map("jobs")
+}
+
+model Version {
+  id           String   @id @default(uuid()) @db.Uuid
+  jobId        String   @map("job_id") @db.Uuid
+  number       Int
+  round        Int
+  note         String   @default("")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  uploadedAt   DateTime @default(now()) @map("uploaded_at") @db.Timestamptz
+
+  job        Job      @relation(fields: [jobId], references: [id])
+  uploadedBy User     @relation(fields: [uploadedById], references: [id])
+  files      File[]
+  reviews    Review[]
+
+  @@unique([jobId, number])
+  @@map("versions")
+}
+
+model File {
+  id           String   @id @default(uuid()) @db.Uuid
+  jobId        String?  @map("job_id") @db.Uuid
+  versionId    String?  @map("version_id") @db.Uuid
+  kind         FileKind
+  nasPath      String   @map("nas_path")
+  originalName String   @map("original_name")
+  mime         String
+  sizeBytes    BigInt   @map("size_bytes")
+  sha256       String
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  job        Job?     @relation(fields: [jobId], references: [id])
+  version    Version? @relation(fields: [versionId], references: [id])
+  uploadedBy User     @relation(fields: [uploadedById], references: [id])
+
+  @@index([jobId])
+  @@map("files")
+}
+
+/// Every approval and every send-back. The statistics are calculated from this table.
+model Review {
+  id           String         @id @default(uuid()) @db.Uuid
+  jobId        String?        @map("job_id") @db.Uuid
+  reportId     String?        @map("report_id") @db.Uuid
+  versionId    String?        @map("version_id") @db.Uuid
+  step         ReviewStep
+  decision     ReviewDecision
+  reasons      String[]       @default([])
+  note         String         @default("")
+  decidedById  String?        @map("decided_by_id") @db.Uuid
+  recordedById String?        @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  job        Job?     @relation(fields: [jobId], references: [id])
+  report     Report?  @relation(fields: [reportId], references: [id])
+  version    Version? @relation(fields: [versionId], references: [id])
+  decidedBy  User?    @relation("decider", fields: [decidedById], references: [id])
+  recordedBy User?    @relation("recorder", fields: [recordedById], references: [id])
+
+  @@index([jobId, createdAt])
+  @@map("reviews")
+}
+
+model JobEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  type      String
+  message   String
+  tone      String   @default("neutral")
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  job   Job   @relation(fields: [jobId], references: [id])
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([jobId, createdAt])
+  @@map("job_events")
+}
+
+model TimeEntry {
+  id        String    @id @default(uuid()) @db.Uuid
+  jobId     String    @map("job_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  startedAt DateTime  @map("started_at") @db.Timestamptz
+  endedAt   DateTime? @map("ended_at") @db.Timestamptz
+  source    String    @default("timer")
+  note      String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  job  Job  @relation(fields: [jobId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, startedAt])
+  @@map("time_entries")
+}
+
+// ── Calendar, notifications, reports, stats ───────────────────────
+
+model StudioSettings {
+  id            Int      @id @default(1)
+  timezone      String   @default("Asia/Kolkata")
+  workDays      Int[]    @default([1, 2, 3, 4, 5, 6]) @map("work_days")
+  dayStart      Int      @default(600) @map("day_start")
+  dayEnd        Int      @default(1200) @map("day_end")
+  weeklyTarget  Int      @default(178) @map("weekly_target")
+  ratingWeights Json     @default("{\"onTime\":0.4,\"firstTime\":0.3,\"rounds\":0.2,\"volume\":0.1}") @map("rating_weights")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("studio_settings")
+}
+
+model CalendarDay {
+  date    String  @id // India-time date, YYYY-MM-DD
+  kind    DayKind
+  start   Int?
+  end     Int?
+  note    String?
+  setById String  @map("set_by_id") @db.Uuid
+
+  setBy User @relation(fields: [setById], references: [id])
+
+  @@map("calendar_days")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  jobId     String?   @map("job_id") @db.Uuid
+  type      String
+  title     String
+  body      String    @default("")
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+  job  Job? @relation(fields: [jobId], references: [id])
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model Report {
+  id          String      @id @default(uuid()) @db.Uuid
+  clientId    String      @map("client_id") @db.Uuid
+  periodStart DateTime    @map("period_start") @db.Date
+  periodEnd   DateTime    @map("period_end") @db.Date
+  stage       ReportStage @default(draft)
+  pdfFileId   String?     @map("pdf_file_id") @db.Uuid
+  pptxFileId  String?     @map("pptx_file_id") @db.Uuid
+  createdById String      @map("created_by_id") @db.Uuid
+  sentAt      DateTime?   @map("sent_at") @db.Timestamptz
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
+
+  client    Client   @relation(fields: [clientId], references: [id])
+  createdBy User     @relation(fields: [createdById], references: [id])
+  reviews   Review[]
+
+  @@map("reports")
+}
+
+model PerformanceSnapshot {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  weekStart      DateTime @map("week_start") @db.Date
+  delivered      Int
+  avgWorkMinutes Int      @map("avg_work_minutes")
+  firstTimePct   Float    @map("first_time_pct")
+  onTimePct      Float    @map("on_time_pct")
+  avgRounds      Float    @map("avg_rounds")
+  rating         Float?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, weekStart])
+  @@map("performance_snapshots")
+}

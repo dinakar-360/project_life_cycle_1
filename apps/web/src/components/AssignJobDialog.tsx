@@ -1,23 +1,34 @@
 // "Assign job": the form that replaces a line in the daily Google Sheet.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { JOB_TYPES, ROLE_LABEL, USERS } from '../data/mock';
-import type { Priority } from '../data/types';
-import { useUser } from '../lib/session';
-import { useJobs } from '../lib/store';
-import { isStaff } from '../lib/workflow';
+import { isStaff, type Priority } from '@cycle360/shared';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { dueLabel, istAt } from '../lib/present';
+import { useJobs, useLookups, useTeam } from '../lib/store';
 import { Icon } from './Icon';
 import { useToast } from './ui';
 
-const DUE = ['Today, 2:00 PM', 'Today, 6:00 PM', 'Today, 8:00 PM', 'Tomorrow, 12:00 PM', 'Tomorrow, 6:00 PM', 'Next week'];
+type Due = { label: string; dueAt?: string; dueInHours?: number };
+
+/** Deadline choices: today's slots still ahead, tomorrow, and "N working hours" (skips Sundays and after 8 PM). */
+function deadlineChoices(now = new Date()): Due[] {
+  const fixed: [number, number][] = [[0, 14], [0, 18], [0, 20], [1, 12], [1, 18]];
+  const slots = fixed
+    .map(([d, h]) => istAt(d, h, now))
+    .filter((t) => t.getTime() > now.getTime() + 30 * 60_000)
+    .map((t) => ({ label: dueLabel(t, now), dueAt: t.toISOString() }));
+  return [...slots, { label: 'In 2 working days', dueInHours: 20 }, { label: 'In 1 working week', dueInHours: 60 }];
+}
 
 export function AssignJobDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const user = useUser();
   const { dispatch } = useJobs();
+  const { users } = useTeam();
+  const { jobTypes, clients } = useLookups();
   const toast = useToast();
-  const members = USERS.filter((u) => !isStaff(u.role));
-  const [form, setForm] = useState({ client: '', title: '', type: 'Hoarding', assigneeId: members[0].id, priority: 'normal' as Priority, due: DUE[4] });
+  const members = users.filter((u) => u.isActive && !isStaff(u.role));
+  const choices = useMemo(() => (open ? deadlineChoices() : []), [open]);
+  const [form, setForm] = useState({ client: '', title: '', jobTypeId: '', assigneeId: '', priority: 'normal' as Priority, due: 0 });
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -26,17 +37,25 @@ export function AssignJobDialog({ open, onClose }: { open: boolean; onClose: () 
     if (!open && d.open) d.close();
   }, [open]);
 
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: k === 'due' ? Number(e.target.value) : e.target.value }));
+  const typeId = form.jobTypeId || jobTypes[0]?.id || '';
+  const assigneeId = form.assigneeId || members[0]?.id || '';
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!form.client.trim() || !form.title.trim()) {
-      setError('Add the client and the job name.');
-      return;
-    }
-    const kind = JOB_TYPES.find((t) => t.type === form.type)?.kind ?? 'SM';
-    dispatch({ type: 'create', by: user, job: { ...form, client: form.client.trim(), title: form.title.trim(), kind } });
-    toast(`Assigned ${form.client.trim()} · ${form.title.trim()} to ${USERS.find((u) => u.id === form.assigneeId)?.name}`);
+    const client = form.client.trim();
+    const title = form.title.trim();
+    if (!client || !title) return setError('Add the client and the job name.');
+    if (!typeId || !assigneeId) return setError('Job types or team are still loading. Try again in a moment.');
+    const due = choices[form.due] ?? choices[0];
+    setBusy(true);
+    const ok = await dispatch({
+      type: 'create',
+      job: { clientName: client, title, jobTypeId: typeId, assigneeId, priority: form.priority, dueAt: due.dueAt, dueInHours: due.dueInHours },
+    });
+    setBusy(false);
+    if (!ok) return;
+    toast(`Assigned ${client} · ${title} to ${members.find((m) => m.id === assigneeId)?.name}`);
     setForm((f) => ({ ...f, client: '', title: '' }));
     setError('');
     onClose();
@@ -53,12 +72,12 @@ export function AssignJobDialog({ open, onClose }: { open: boolean; onClose: () 
           <label className="field">
             <span className="field-label">Client</span>
             <input className="input" value={form.client} onChange={set('client')} placeholder="RLD" list="clients" autoFocus />
-            <datalist id="clients">{['G Square', 'Challani', 'RLD', 'GT', 'Solitaire', 'Sikkie', 'Smartflow', 'Mishri'].map((c) => <option key={c} value={c} />)}</datalist>
+            <datalist id="clients">{clients.map((c) => <option key={c.id} value={c.name} />)}</datalist>
           </label>
           <label className="field">
             <span className="field-label">Job type</span>
-            <select className="select" value={form.type} onChange={set('type')}>
-              {JOB_TYPES.map((t) => <option key={t.type}>{t.type}</option>)}
+            <select className="select" value={typeId} onChange={set('jobTypeId')}>
+              {jobTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
           <label className="field full">
@@ -67,8 +86,8 @@ export function AssignJobDialog({ open, onClose }: { open: boolean; onClose: () 
           </label>
           <label className="field">
             <span className="field-label">Assign to</span>
-            <select className="select" value={form.assigneeId} onChange={set('assigneeId')}>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.name} · {ROLE_LABEL[m.role]}</option>)}
+            <select className="select" value={assigneeId} onChange={set('assigneeId')}>
+              {members.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.title}</option>)}
             </select>
           </label>
           <label className="field">
@@ -82,14 +101,14 @@ export function AssignJobDialog({ open, onClose }: { open: boolean; onClose: () 
           <label className="field full">
             <span className="field-label">Deadline</span>
             <select className="select" value={form.due} onChange={set('due')}>
-              {DUE.map((d) => <option key={d}>{d}</option>)}
+              {choices.map((d, i) => <option key={d.label} value={i}>{d.label}</option>)}
             </select>
           </label>
         </div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button type="button" className="bc-btn bc-btn--secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="bc-btn bc-btn--primary"><Icon name="plus" size={16} />Assign</button>
+          <button type="submit" className="bc-btn bc-btn--primary" disabled={busy}><Icon name="plus" size={16} />{busy ? 'Assigning…' : 'Assign'}</button>
         </div>
       </form>
     </dialog>

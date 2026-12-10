@@ -2,9 +2,29 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "orbit-web",
+      "name": "cycle360-server",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps/web", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@cycle360/server"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "cycle360-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@cycle360/web",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
       "port": 5173
     }
   ]

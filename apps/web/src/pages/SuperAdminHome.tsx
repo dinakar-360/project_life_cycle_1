@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom';
 import { ApprovalRow } from '../components/ApprovalRow';
 import { Icon, Star } from '../components/Icon';
 import { Avatar, Badge, PageHead, Seg, useToast } from '../components/ui';
-import { ROLE_LABEL, STATS, TODAY_LABEL, USERS } from '../data/mock';
+import { STATS } from '../data/mock';
 import { useJobs } from '../lib/store';
-import { isOpen } from '../lib/workflow';
+import { isOpen, todayLabel } from '../lib/present';
 
 const RING = 'conic-gradient(#ff2d87,#ef4046,#ffb020,#ff2d87)';
 const CLIENT_BARS = ['linear-gradient(90deg,#ff2d87,#ef4046)', 'linear-gradient(90deg,#ef4046,#ffb020)', 'linear-gradient(90deg,#5b84ff,#2f4bff)', 'linear-gradient(90deg,#2ee0d0,#0b8f86)', 'linear-gradient(90deg,#ffc24d,#e0761a)'];
@@ -26,8 +26,8 @@ export function SuperAdminHome() {
   return (
     <>
       <PageHead
-        live eyebrow={`Super Admin · ${TODAY_LABEL}`} title="Studio" accent="overview"
-        summary={`${finals.length} creative${finals.length === 1 ? '' : 's'} wait${finals.length === 1 ? 's' : ''} for your final approval. The studio is at ${STATS.capacity}% capacity this week.`}
+        live eyebrow={`Super Admin · ${todayLabel()}`} title="Studio" accent="overview"
+        summary={`${finals.length} creative${finals.length === 1 ? '' : 's'} wait${finals.length === 1 ? 's' : ''} for your final approval. Studio figures below are samples until Phase 5.`}
         actions={<>
           <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" onClick={() => toast('Reports (PDF and PPT) arrive in Phase 6.')}><Icon name="reports" size={16} />Export report</button>
           <span aria-label="Super Admin"><Avatar name="Studio head" size="lg" /></span>
@@ -82,7 +82,7 @@ export function SuperAdminHome() {
           </div>
           <div className="panel bc-glass">
             <div className="panel__head">
-              <div><div className="lbl">Performance</div><h2 className="h2" style={{ marginTop: 4 }}>Team this week</h2></div>
+              <div><div className="lbl">Performance · sample</div><h2 className="h2" style={{ marginTop: 4 }}>Team this week</h2></div>
               <span className="caption">rating from approval rounds and deadlines met</span>
             </div>
             <div className="table-wrap">
@@ -90,10 +90,9 @@ export function SuperAdminHome() {
                 <thead><tr><th>Name</th><th>Delivered</th><th>Avg. time</th><th>First-time OK</th><th>Rating</th></tr></thead>
                 <tbody>
                   {STATS.team.map((p) => {
-                    const u = USERS.find((x) => x.id === p.id)!;
                     return (
-                      <tr key={p.id}>
-                        <td><span className="person"><Avatar name={u.name} size="sm" ring={RING} /><span><b>{u.name}</b><br /><span className="caption">{ROLE_LABEL[u.role]}</span></span></span></td>
+                      <tr key={p.name}>
+                        <td><span className="person"><Avatar name={p.name} size="sm" ring={RING} /><span><b>{p.name}</b><br /><span className="caption">{p.title}</span></span></span></td>
                         <td><b>{p.delivered}</b></td>
                         <td>{p.avg}</td>
                         <td><span className="ok-bar"><span><span style={{ width: `${p.firstTime}%` }} /></span>{p.firstTime}%</span></td>

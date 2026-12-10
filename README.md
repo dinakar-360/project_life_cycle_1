@@ -10,30 +10,43 @@ The studio app for 360 BC The Brand Club. Admins assign creative jobs, designers
 | Phase | State |
 |---|---|
 | 0 · Blueprint | Approved |
-| 1 · Repo + UI shell | Approved: clickable screens with sample data |
-| 2 · Database + backend design | **In review**: [docs/PHASE2_DATA_AND_API.md](docs/PHASE2_DATA_AND_API.md) |
-| 3 · Backend + login | Next |
+| 1 · Repo + UI shell | Approved |
+| 2 · Database + backend design | Approved: [docs/PHASE2_DATA_AND_API.md](docs/PHASE2_DATA_AND_API.md) |
+| 3 · Server, database, real sign-in | **In review** |
+| 4 · Files on the NAS, time log, live updates | Next |
 
-## Run the preview (Phase 1)
+## Run it on a development PC
 
-Needs Node.js 20 or later.
+Needs Node.js 24 and Docker Desktop.
 
 ```bash
-cd apps/web
 npm install
-npm run dev
+cp .env.example .env                       # set DB_PASSWORD
+cp apps/server/.env.example apps/server/.env   # same password in both URLs
+npm run dev:db                             # PostgreSQL in Docker
+npm run db:deploy -w @cycle360/server      # create the tables
+npm run db:seed -w @cycle360/server        # job types + demo people and jobs
+npm run dev:server                         # API on :3000
+npm run dev:web                            # app on http://localhost:5173
 ```
 
-Open http://localhost:5173 and pick a role on the sign-in page (Super Admin, Admin, Designer, Video editor). Passwords aren't checked in this preview. Approve, Request changes, Assign job and Upload all work on sample data, which is kept until the browser tab closes.
+The sign-in page of a development build has buttons for the demo accounts. Their password is `DEMO_PASSWORD` in `apps/server/src/seed-data.ts`; production builds have no demo accounts.
+
+Tests: `npm test` (life-cycle rules, working hours, and the API against a separate `cycle360_test` database).
+
+## Run it in the studio
+
+See [docs/SERVER_PC_SETUP.md](docs/SERVER_PC_SETUP.md): Ubuntu server PC, Docker, the NAS over SMB, Tailscale for remote access, nightly backups, and the first Super Admin.
 
 ## Layout
 
 ```
-apps/web        React + TypeScript + Vite app (desktop wrapper and server come in later phases)
-  src/design-system   tokens.css, component styles and fonts from docs/ui
-  src/lib/workflow.ts the life-cycle rules (stages, who approves what, NAS paths)
-  src/lib/store.tsx   in-memory job store; Phase 3 replaces it with the API
-  src/data            domain types and sample data
-  src/pages           Login, Admin dashboard, Job board, Approvals, Approval detail, Super Admin overview, Designer workspace
-docs/ui         approved UI hand-off (reference only)
+packages/shared     life-cycle rules, working hours, input checks and API types, used by server and app
+apps/server         Fastify API + PostgreSQL (Prisma). Sign-in, roles, jobs, approvals, audit log
+  prisma/           database schema and migrations
+  src/routes/       auth, users and clients, jobs and life-cycle actions
+  test/             API tests
+apps/web            React app (approved Phase 1 screens, now on the real API)
+deploy/             Caddy (HTTPS) and database init
+docs/ui             approved UI hand-off (reference only)
 ```

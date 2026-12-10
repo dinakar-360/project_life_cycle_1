@@ -1,25 +1,28 @@
-// Session + theme. Phase 1 signs in against the sample users only (no password check);
-// Phase 3 replaces signIn with the real login API and an HttpOnly session cookie.
+// Session + theme. The server keeps the session in an HttpOnly cookie; this only mirrors who is signed in.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { USERS } from '../data/mock';
-import type { User } from '../data/types';
+import type { UserDTO } from '@cycle360/shared';
+import { api, ApiFailure } from './api';
 
 type Theme = 'light' | 'dark';
 
 interface Session {
-  user: User | null;
-  signIn: (email: string) => boolean;
-  signOut: () => void;
+  user: UserDTO | null;
+  /** True until the first /auth/me answer arrives. */
+  checking: boolean;
+  /** Returns an error message, or null when signed in. */
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signOut: (everywhere?: boolean) => Promise<void>;
+  setUser: (u: UserDTO) => void;
   theme: Theme;
   toggleTheme: () => void;
 }
 
 const Ctx = createContext<Session | null>(null);
-const USER_KEY = 'cycle360.demoUser';
 const THEME_KEY = 'cycle360.theme';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => USERS.find((u) => u.id === sessionStorage.getItem(USER_KEY)) ?? null);
+  const [user, setUser] = useState<UserDTO | null>(null);
+  const [checking, setChecking] = useState(true);
   const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'));
 
   useEffect(() => {
@@ -27,22 +30,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
 
-  const signIn = useCallback((email: string) => {
-    const u = USERS.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u) return false;
-    sessionStorage.setItem(USER_KEY, u.id);
-    setUser(u);
-    return true;
+  useEffect(() => {
+    api.get<{ user: UserDTO }>('/auth/me').then((r) => setUser(r.user)).catch(() => setUser(null)).finally(() => setChecking(false));
+    const out = () => setUser(null);
+    const pw = () => setUser((u) => (u ? { ...u, mustChangePassword: true } : u));
+    window.addEventListener('cycle360:signed-out', out);
+    window.addEventListener('cycle360:password-required', pw);
+    return () => { window.removeEventListener('cycle360:signed-out', out); window.removeEventListener('cycle360:password-required', pw); };
   }, []);
 
-  const signOut = useCallback(() => {
-    sessionStorage.removeItem(USER_KEY);
+  const signIn = useCallback(async (email: string, password: string) => {
+    try {
+      setUser((await api.post<{ user: UserDTO }>('/auth/login', { email, password })).user);
+      return null;
+    } catch (e) {
+      return e instanceof ApiFailure ? e.message : 'Couldn’t sign in. Try again.';
+    }
+  }, []);
+
+  const signOut = useCallback(async (everywhere = false) => {
+    await api.post(everywhere ? '/auth/logout-all' : '/auth/logout').catch(() => {});
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, signIn, signOut, theme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }),
-    [user, signIn, signOut, theme],
+    () => ({ user, checking, signIn, signOut, setUser, theme, toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }),
+    [user, checking, signIn, signOut, theme],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -54,7 +67,7 @@ export function useSession() {
 }
 
 /** For screens that render only when signed in. */
-export function useUser(): User {
+export function useUser(): UserDTO {
   const { user } = useSession();
   if (!user) throw new Error('No signed-in user');
   return user;

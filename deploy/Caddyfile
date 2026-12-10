@@ -1,0 +1,11 @@
+# HTTPS in front of Cycle 360. With a private name like "cycle360.local" or a
+# Tailscale name, Caddy issues its own certificate ("tls internal").
+{$SITE_ADDRESS} {
+	tls internal
+	encode zstd gzip
+	reverse_proxy app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

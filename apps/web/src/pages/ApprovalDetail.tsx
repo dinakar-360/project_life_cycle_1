@@ -2,13 +2,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
-import { Badge, PageHead, tileBg, useToast, userName } from '../components/ui';
-import type { Job, LogEntry } from '../data/types';
+import { Badge, PageHead, tileBg, useToast } from '../components/ui';
+import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { chainStep, decisionFor, isStaff, nasPath, STAGE } from '../lib/workflow';
+import { chainStep, decisionFor, isStaff, nasPath, STAGE, type Tone } from '@cycle360/shared';
 
-const DOT: Record<LogEntry['tone'], string> = {
+const DOT: Record<Tone, string> = {
   progress: '#2f5bff', review: '#f59e0b', changes: '#f24f35', approved: '#16a34a', client: '#0d9488', neutral: '#8a8a94',
 };
 const REASONS = ['Copy', 'Colours', 'Logo lock-up', 'Size / bleed'];
@@ -16,10 +16,11 @@ const REASONS = ['Copy', 'Colours', 'Logo lock-up', 'Size / bleed'];
 export function ApprovalDetail() {
   const { id = '' } = useParams();
   const user = useUser();
-  const { byId, jobs } = useJobs();
+  const { byId, jobs, loading } = useJobs();
   const job = byId(id);
 
-  if (!job) return <Missing text="This job doesn’t exist, or it was removed." />;
+  if (!job && loading) return <p className="lead" role="status">Loading the job…</p>;
+  if (!job) return <Missing text="This job doesn’t exist, was removed, or is assigned to someone else." />;
   if (!isStaff(user.role) && job.assigneeId !== user.id) return <Missing text="This job is assigned to someone else, so you can’t open it." />;
 
   const queue = jobs.filter((j) => j.stage === job.stage);
@@ -53,20 +54,27 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
   const [compare, setCompare] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  const decision = decisionFor(job, user.role);
-  const designer = userName(job.assigneeId);
+  const decision = decisionFor(job, { id: user.id, role: user.role });
+  const designer = job.assigneeName;
+  const [busy, setBusy] = useState(false);
   const step = chainStep(job.stage);
   const staff = isStaff(user.role);
 
-  function approve() {
-    dispatch({ type: 'approve', id: job.id, by: user });
+  async function approve() {
+    setBusy(true);
+    const ok = await dispatch({ type: 'approve', id: job.id });
+    setBusy(false);
+    if (!ok) return;
     toast(job.stage === 'with_client' ? 'Recorded: client approved. The job is done.' :
-      job.stage === 'superadmin_review' ? 'Final approval given. Ready to send to the client.' : 'Approved and sent to Super Admin.');
+      decision.kind === 'review' && decision.approveLabel.includes('client') ? 'Approved. Ready to send to the client.' : 'Approved and sent to Super Admin.');
     navigate(staff ? '/approvals' : '/');
   }
-  function sendBack() {
+  async function sendBack() {
     if (!note.trim()) { setError(job.stage === 'with_client' ? 'Paste the client’s feedback first.' : `Tell ${designer} what to change.`); return; }
-    dispatch({ type: 'requestChanges', id: job.id, by: user, note: note.trim() });
+    setBusy(true);
+    const ok = await dispatch({ type: 'requestChanges', id: job.id, note: note.trim() });
+    setBusy(false);
+    if (!ok) return;
     toast(`Sent back to ${designer} · round ${job.round + 1}`);
     navigate(staff ? '/approvals' : '/');
   }
@@ -147,8 +155,8 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
               <textarea id="note" className="textarea" rows={3} value={note} onChange={(e) => { setNote(e.target.value); setError(''); }} placeholder="What should change? Name the layer, copy or colour." />
               {error && <p className="field-error" role="alert">{error}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button type="button" className="bc-btn bc-btn--secondary" style={{ flex: '1 1 140px' }} onClick={sendBack}>Request changes</button>
-                <button type="button" className="bc-btn bc-btn--primary" style={{ flex: '2 1 200px' }} onClick={approve}>{decision.approveLabel}</button>
+                <button type="button" className="bc-btn bc-btn--secondary" style={{ flex: '1 1 140px' }} onClick={sendBack} disabled={busy}>Request changes</button>
+                <button type="button" className="bc-btn bc-btn--primary" style={{ flex: '2 1 200px' }} onClick={approve} disabled={busy}>{decision.approveLabel}</button>
               </div>
             </>}
             {decision.kind === 'client' && <>
@@ -158,8 +166,8 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
               <textarea id="note" className="textarea" rows={3} value={note} onChange={(e) => { setNote(e.target.value); setError(''); }} placeholder="Change the phone number, move the logo to the top right." />
               {error && <p className="field-error" role="alert">{error}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button type="button" className="bc-btn bc-btn--secondary" style={{ flex: '1 1 140px' }} onClick={sendBack}>Client wants changes</button>
-                <button type="button" className="bc-btn bc-btn--primary" style={{ flex: '2 1 200px' }} onClick={approve}>Client approved · mark done</button>
+                <button type="button" className="bc-btn bc-btn--secondary" style={{ flex: '1 1 140px' }} onClick={sendBack} disabled={busy}>Client wants changes</button>
+                <button type="button" className="bc-btn bc-btn--primary" style={{ flex: '2 1 200px' }} onClick={approve} disabled={busy}>Client approved · mark done</button>
               </div>
             </>}
             {decision.kind === 'none' && <>
@@ -175,10 +183,10 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
               <dt>Client</dt><dd>{job.client}</dd>
               <dt>Type</dt><dd>{job.type}</dd>
               <dt>Designer</dt><dd>{designer}</dd>
-              <dt>Assigned</dt><dd>{job.assignedAt} by Dinakar</dd>
+              <dt>Assigned</dt><dd>{job.assignedAt} by {job.assignedBy}</dd>
               <dt>Deadline</dt><dd style={job.dueToday ? { fontWeight: 600, color: 'var(--accent-text)' } : undefined}>{job.due}</dd>
               <dt>Time spent</dt><dd>{job.timeSpent}</dd>
-              <dt>Saves to</dt><dd><span className="path" style={{ fontSize: 12 }}>{nasPath(job, ver)}</span></dd>
+              <dt>Saves to</dt><dd><span className="path" style={{ fontSize: 12 }}>{nasPath(job.client, job.title, job.createdAt, ver)}</span></dd>
             </dl>
           </div>
 

@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "@cycle360/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,8 @@
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "@cycle360/shared": "*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

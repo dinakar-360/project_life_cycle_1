@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AssignJobDialog } from '../components/AssignJobDialog';
 import { Icon } from '../components/Icon';
-import { Avatar, Badge, JobBadge, PageHead, Seg, Tile, userName } from '../components/ui';
-import { USERS } from '../data/mock';
+import { Avatar, Badge, JobBadge, PageHead, Seg, Tile } from '../components/ui';
 import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
-import { useJobs } from '../lib/store';
-import { BOARD_COLUMNS, isOpen, isStaff } from '../lib/workflow';
+import { useJobs, useTeam } from '../lib/store';
+import { BOARD_COLUMNS, isStaff } from '@cycle360/shared';
+import { isOpen, shortDate, todayLabel } from '../lib/present';
 
 type View = 'board' | 'list' | 'timeline';
 type Scope = 'ongoing' | 'done' | 'cancelled';
@@ -17,6 +17,7 @@ export function JobBoard() {
   const user = useUser();
   const staff = isStaff(user.role);
   const { jobs } = useJobs();
+  const { users } = useTeam();
   const [params, setParams] = useSearchParams();
   const [day, setDay] = useState('today');
   const [assignOpen, setAssignOpen] = useState(false);
@@ -26,7 +27,10 @@ export function JobBoard() {
   const setParam = (k: string, v: string) => setParams((p) => { p.set(k, v); return p; }, { replace: true });
 
   const mine = staff ? jobs : jobs.filter((j) => j.assigneeId === user.id);
-  const filtered = who === 'all' ? mine : mine.filter((j) => j.assigneeId === who);
+  // Past days show the jobs assigned that day (like one tab of the old daily sheet); Today shows everything open.
+  const days = [...new Set(mine.map((j) => shortDate(j.createdAt)))].filter((d) => d !== shortDate(new Date())).slice(-4);
+  const byDay = day === 'today' ? mine : mine.filter((j) => shortDate(j.createdAt) === day);
+  const filtered = who === 'all' ? byDay : byDay.filter((j) => j.assigneeId === who);
   const open = filtered.filter(isOpen);
   const rush = open.filter((j) => j.priority === 'rush').length;
   const cycle = open.filter((j) => j.stage === 'changes').length;
@@ -35,7 +39,7 @@ export function JobBoard() {
   return (
     <>
       <PageHead
-        eyebrow={staff ? 'All clients · week of 5 Dec' : 'My jobs · this week'}
+        eyebrow={staff ? `All clients · ${todayLabel()}` : `My jobs · ${todayLabel()}`}
         title={staff ? 'Job' : 'My'} accent={staff ? 'board' : 'jobs'}
         summary={`${open.length} open jobs · ${rush} rush · ${cycle} in a correction cycle`}
         actions={staff && <>
@@ -44,7 +48,7 @@ export function JobBoard() {
             <span className="sr-only">Designer</span>
             <select value={who} onChange={(e) => setParam('who', e.target.value)} style={{ border: 0, background: 'transparent', outline: 'none', cursor: 'pointer' }}>
               <option value="all">All designers</option>
-              {USERS.filter((u) => !isStaff(u.role)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              {users.filter((u) => !isStaff(u.role)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </label>
           <button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={() => setAssignOpen(true)}><Icon name="plus" size={16} />Assign job</button>
@@ -52,7 +56,7 @@ export function JobBoard() {
       />
 
       <div className="toolbar">
-        <Seg label="Day" value={day} onChange={setDay} options={['Dec 5', 'Dec 7', 'Dec 8', 'Dec 9'].map((d) => ({ value: d, label: d })).concat({ value: 'today', label: 'Today' })} />
+        <Seg label="Day" value={day} onChange={setDay} options={days.map((d) => ({ value: d, label: d })).concat({ value: 'today', label: 'Today' })} />
         <Seg label="View" value={view} onChange={(v) => setParam('view', v)} options={[{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'timeline', label: 'Timeline' }]} />
       </div>
 
@@ -91,7 +95,7 @@ export function JobBoard() {
                 {listJobs.map((j) => (
                   <tr key={j.id}>
                     <td><Link to={`/approvals/${j.id}`} className="person" style={{ textDecoration: 'none' }}><Tile kind={j.kind} /><span><b>{j.client}</b> · {j.title}<br /><span className="caption">{j.type}</span></span></Link></td>
-                    <td>{userName(j.assigneeId)}</td>
+                    <td>{j.assigneeName}</td>
                     <td><JobBadge job={j} /></td>
                     <td>{j.round}</td>
                     <td className={j.dueToday ? 'accent-text' : undefined} style={{ fontWeight: j.dueToday ? 600 : 400 }}>{j.due}</td>
@@ -121,7 +125,7 @@ function toneFor(stage: Job['stage']) {
 }
 
 function JobCard({ job, glow }: { job: Job; glow: string }) {
-  const who = userName(job.assigneeId);
+  const who = job.assigneeName;
   return (
     <Link to={`/approvals/${job.id}`} className="job-card">
       <div className="job-card__top">

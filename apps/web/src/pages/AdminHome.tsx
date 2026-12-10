@@ -5,10 +5,11 @@ import { AssignJobDialog } from '../components/AssignJobDialog';
 import { Icon } from '../components/Icon';
 import { ApprovalRow } from '../components/ApprovalRow';
 import { Avatar, Badge, PageHead, Seg } from '../components/ui';
-import { STATS, TODAY_LABEL, USERS } from '../data/mock';
+import { STATS } from '../data/mock';
 import { useUser } from '../lib/session';
-import { useJobs } from '../lib/store';
-import { isOpen, isStaff } from '../lib/workflow';
+import { useJobs, useTeam } from '../lib/store';
+import { isStaff } from '@cycle360/shared';
+import { greeting, isOpen, todayLabel } from '../lib/present';
 
 type Period = 'today' | 'week' | 'month' | 'year';
 type Filter = 'all' | 'rush' | 'changes';
@@ -16,6 +17,7 @@ type Filter = 'all' | 'rush' | 'changes';
 export function AdminHome() {
   const user = useUser();
   const { jobs } = useJobs();
+  const { users } = useTeam();
   const [period, setPeriod] = useState<Period>('today');
   const [filter, setFilter] = useState<Filter>('all');
   const [assignOpen, setAssignOpen] = useState(false);
@@ -31,11 +33,11 @@ export function AdminHome() {
   const count = (s: string) => jobs.filter((j) => j.stage === s).length;
 
   const team = useMemo(() => {
-    return USERS.filter((u) => !isStaff(u.role))
+    return users.filter((u) => u.isActive && !isStaff(u.role))
       .map((u) => ({ name: u.name, n: open.filter((j) => j.assigneeId === u.id).length }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 6);
-  }, [open]);
+  }, [open, users]);
   const maxLoad = Math.max(6, ...team.map((t) => t.n));
 
   const pipeline = [
@@ -51,11 +53,11 @@ export function AdminHome() {
   return (
     <>
       <PageHead
-        live eyebrow={`Live · ${TODAY_LABEL}`} title="Good morning," accent={user.name}
-        summary={<>{waiting.length} creatives need your eye before lunch.{firstRush && <> {firstRush.client}’s {firstRush.title} is due at {firstRush.due.replace('Today, ', '').replace(':00', '')}.</>}</>}
+        live eyebrow={`Live · ${todayLabel()}`} title={greeting()} accent={user.name}
+        summary={<>{waiting.length === 0 ? 'Nothing is waiting for your approval.' : `${waiting.length} creative${waiting.length === 1 ? ' needs' : 's need'} your eye.`}{firstRush && <> {firstRush.client}’s {firstRush.title} is due at {firstRush.due.replace('Today, ', '').replace(':00', '')}.</>}</>}
         actions={<>
           <label className="search bc-glass"><Icon name="search" size={16} /><input type="search" placeholder="Search jobs, clients, people" aria-label="Search" /></label>
-          <button type="button" className="bc-btn bc-btn--secondary icon-btn" aria-label="Notifications, 4 new"><Icon name="bell" size={18} /><span className="dot" aria-hidden="true" /></button>
+          <button type="button" className="bc-btn bc-btn--secondary icon-btn" aria-label="Notifications (Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
           <button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={() => setAssignOpen(true)}><Icon name="plus" size={16} />New job</button>
           <span aria-label={`${user.name}, Admin`}><Avatar name={user.name} size="lg" /></span>
         </>}
@@ -93,7 +95,7 @@ export function AdminHome() {
           <div className="small muted">{firstRush ? <><Badge tone="urgent">Rush</Badge> {firstRush.client}, {firstRush.due.replace('Today, ', '')}</> : 'No rush jobs today'}</div>
         </div>
         <div className="card bc-glass">
-          <div className="card__top"><div className="lbl">Delivered · week</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
+          <div className="card__top"><div className="lbl">Delivered · week · sample</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{STATS.deliveredWeek}</span><span style={{ marginBottom: 6 }}><Badge tone="approved">{STATS.deliveredDelta} vs last week</Badge></span></div>
           <div className="bar bar--glow" style={{ marginTop: 14 }}><span style={{ width: `${pct}%` }} /></div>
           <div className="small muted"><b style={{ color: 'var(--ink)' }}>{pct}%</b> of the {STATS.weeklyTarget} weekly target</div>

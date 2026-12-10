@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, Star } from '../components/Icon';
 import { JobBadge, PageHead, Seg, Tile, useToast } from '../components/ui';
-import { ROLE_LABEL, STATS, TODAY_LABEL } from '../data/mock';
+import { STATS } from '../data/mock';
 import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { isOpen, nasPath } from '../lib/workflow';
+import { nasPath } from '@cycle360/shared';
+import { isOpen, todayLabel } from '../lib/present';
 
 const fmt = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
@@ -16,8 +17,9 @@ export function DesignerHome() {
   const { jobs, dispatch } = useJobs();
   const toast = useToast();
   const [tab, setTab] = useState<'today' | 'week' | 'done'>('today');
-  const [seconds, setSeconds] = useState(5076); // 01:24:36, as in the approved screen
-  const [running, setRunning] = useState(true);
+  // Phase 4 saves timer sessions to the time log; for now the timer runs in this window only.
+  const [seconds, setSeconds] = useState(0);
+  const [running, setRunning] = useState(false);
 
   const mine = jobs.filter((j) => j.assigneeId === user.id);
   const open = mine.filter(isOpen);
@@ -27,8 +29,8 @@ export function DesignerHome() {
   const shown = tab === 'today' ? open : tab === 'week' ? week : done;
   const correction = open.find((j) => j.stage === 'changes');
   const working = correction ?? open.find((j) => j.stage === 'in_progress') ?? open.find((j) => j.stage === 'assigned');
-  const nextDue = open.filter((j) => j.dueToday && j.stage !== 'changes').sort((a, b) => a.due.localeCompare(b.due))[0];
-  const stats = STATS.team.find((t) => t.id === user.id) ?? { delivered: done.length, avg: '—', firstTime: 0, rating: 0, week: [0, 0, 0, 0, 0, 0] };
+  const nextDue = open.filter((j) => j.dueToday && j.stage !== 'changes').sort((a, b) => a.dto.dueAt.localeCompare(b.dto.dueAt))[0];
+  const stats = STATS.team.find((t) => t.name === user.name) ?? { delivered: done.length, avg: '—', firstTime: 0, rating: 0, week: [0, 0, 0, 0, 0, 0] };
   const maxWeek = Math.max(1, ...stats.week);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function DesignerHome() {
   return (
     <>
       <PageHead
-        live eyebrow={`${ROLE_LABEL[user.role]} · ${TODAY_LABEL}`} title="Hi" accent={user.name} after={`, ${open.length} job${open.length === 1 ? '' : 's'} today`}
+        live eyebrow={`${user.title} · ${todayLabel()}`} title="Hi" accent={user.name} after={`, ${open.length} job${open.length === 1 ? '' : 's'} today`}
         summary={<>{nextDue ? <>Next due: {nextDue.client} {nextDue.title.toLowerCase()} at {nextDue.due.replace('Today, ', '').replace(':00', '')}.</> : 'Nothing else is due today.'}{correction && <> One correction came back from {correction.changes?.by.split(' ')[0]}.</>}</>}
         actions={working && (
           <div className="timer-card bc-glass">
@@ -60,12 +62,12 @@ export function DesignerHome() {
         <div className="split__main">
           <div className="bc-glass panel--list">
             <div className="panel__head">
-              <div><div className="lbl">Assigned by Dinakar</div><h2 className="h2" style={{ marginTop: 4 }}>{tab === 'done' ? 'Done' : tab === 'week' ? 'This week' : 'Today’s jobs'}</h2></div>
+              <div><div className="lbl">Assigned by {mine[0]?.assignedBy ?? 'Admin'}</div><h2 className="h2" style={{ marginTop: 4 }}>{tab === 'done' ? 'Done' : tab === 'week' ? 'This week' : 'Today’s jobs'}</h2></div>
               <Seg label="Filter" value={tab} onChange={setTab} options={[
                 { value: 'today', label: `Today · ${open.length}` }, { value: 'week', label: `This week · ${week.length}` }, { value: 'done', label: `Done · ${done.length}` },
               ]} />
             </div>
-            {shown.map((j) => <MyJobRow key={j.id} job={j} onStart={() => { dispatch({ type: 'start', id: j.id, by: user }); toast(`Started ${j.client} · ${j.title}`); }} />)}
+            {shown.map((j) => <MyJobRow key={j.id} job={j} onStart={async () => { if (await dispatch({ type: 'start', id: j.id })) { toast(`Started ${j.client} · ${j.title}`); setRunning(true); } }} />)}
             {shown.length === 0 && <div className="empty">No jobs here yet.</div>}
           </div>
           {working && <UploadPanel key={working.id} job={working} />}
@@ -82,7 +84,7 @@ export function DesignerHome() {
           )}
           <div className="panel bc-glass">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 }}>
-              <div><div className="lbl">My week</div><h2 className="h2 h2--sm" style={{ marginTop: 4 }}>{stats.rating >= 4.5 ? 'You’re on a roll' : 'Your week so far'}</h2></div>
+              <div><div className="lbl">My week · sample</div><h2 className="h2 h2--sm" style={{ marginTop: 4 }}>{stats.rating >= 4.5 ? 'You’re on a roll' : 'Your week so far'}</h2></div>
               {stats.rating > 0 && <span className="star" style={{ font: '600 20px var(--font-display)' }}><Star size={18} />{stats.rating.toFixed(1)}</span>}
             </div>
             <div className="mini-stats">
@@ -97,9 +99,8 @@ export function DesignerHome() {
           </div>
           <div className="panel bc-glass">
             <div className="lbl" style={{ marginBottom: 12 }}>Shift · today</div>
-            <div className="load-row__top"><span>10:00 AM – 8:00 PM</span><b>5 h 12 m logged</b></div>
-            <div className="bar" style={{ marginTop: 10 }}><span style={{ width: '52%' }} /></div>
-            <div className="caption" style={{ marginTop: 8 }}>Rush days can extend the shift; Admin sets them.</div>
+            <div className="load-row__top"><span>10:00 AM – 8:00 PM</span><b>Mon – Sat</b></div>
+            <div className="caption" style={{ marginTop: 8 }}>Rush days can extend the shift; Admin sets them. Logged hours arrive with the time log in Phase 4.</div>
           </div>
         </div>
       </section>
@@ -125,7 +126,6 @@ function MyJobRow({ job, onStart }: { job: Job; onStart: () => void }) {
 }
 
 function UploadPanel({ job }: { job: Job }) {
-  const user = useUser();
   const { dispatch } = useJobs();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
@@ -146,11 +146,15 @@ function UploadPanel({ job }: { job: Job }) {
     setFiles((f) => [...f, ...picked]);
   }
   function drop(e: DragEvent) { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }
-  function send() {
-    if (!files.length) { setError('Add at least one file for this version.'); return; }
-    dispatch({ type: 'submit', id: job.id, by: user, note: note.trim() });
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    if (!files.length && !note.trim()) { setError('Add a file or describe what changed in this version.'); return; }
+    setBusy(true);
+    const ok = await dispatch({ type: 'submit', id: job.id, note: note.trim() });
+    setBusy(false);
+    if (!ok) return;
     toast(`v${n} of ${job.client} · ${job.title} sent for Admin review`);
-    setFiles([]); setNote('');
+    setFiles([]); setNote(''); setError('');
   }
 
   return (
@@ -164,10 +168,11 @@ function UploadPanel({ job }: { job: Job }) {
         {files.length > 0 && <div className="files">{files.map((f, i) => <span key={i} className="bc-badge bc-badge--progress"><Icon name="file" size={12} />{f.name}</span>)}</div>}
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}><span className="muted">Saves to</span><code className="path">{nasPath(job, n)}</code></div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}><span className="muted">Saves to</span><code className="path">{nasPath(job.client, job.title, job.createdAt, n)}</code></div>
+      <p className="caption">Files are saved to the NAS from Phase 4. For now Cycle 360 records the version and your note; keep sharing the files the usual way.</p>
       <label htmlFor="vnote" className="field-label">What changed in this version?</label>
       <input id="vnote" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={job.changes ? 'QR code enlarged to 30 mm, address line fixed' : 'First version, 2 options'} />
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={send}>Send for Admin review</button></div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send for Admin review'}</button></div>
     </div>
   );
 }

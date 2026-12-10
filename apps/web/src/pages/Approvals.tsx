@@ -4,13 +4,12 @@ import { ApprovalRow } from '../components/ApprovalRow';
 import { PageHead, Seg } from '../components/ui';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { reviewStageFor } from '../lib/workflow';
 
 export function Approvals() {
   const user = useUser();
   const { jobs } = useJobs();
   const [tab, setTab] = useState<'mine' | 'client'>('mine');
-  const stage = reviewStageFor(user.role);
+  const stage = user.role === 'super_admin' ? 'superadmin_review' : 'admin_review';
   const mine = jobs.filter((j) => j.stage === stage);
   const client = jobs.filter((j) => j.stage === 'with_client');
   const shown = tab === 'mine' ? mine : client;

@@ -1,8 +1,8 @@
 // Small building blocks from the design system: Badge, Avatar, Tile, Seg, PageHead, Toast.
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { USERS } from '../data/mock';
 import type { Job } from '../data/types';
-import { jobBadge, type BadgeTone } from '../lib/workflow';
+import type { BadgeTone } from '@cycle360/shared';
+import { jobBadge } from '../lib/present';
 import { Icon } from './Icon';
 
 export function Badge({ tone, children, small }: { tone: BadgeTone; children: ReactNode; small?: boolean }) {
@@ -19,13 +19,16 @@ export function JobBadge({ job }: { job: Job }) {
   return <Badge tone={b.tone}>{b.label}</Badge>;
 }
 
-export const initials = (name: string) => name.slice(0, 2).toUpperCase();
-export const userName = (id: string) => USERS.find((u) => u.id === id)?.name ?? id;
+/** "DI" for Dinakar; "SH" for Studio head (first letters of the first two words). */
+export const initials = (name: string) => {
+  const w = name.trim().split(/\s+/);
+  return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase();
+};
 
 export function Avatar({ name, size = 'md', ring }: { name: string; size?: 'xs' | 'sm' | 'md' | 'lg'; ring?: string }) {
   return (
     <span className={`avatar avatar--${size}`} style={ring ? { background: ring } : undefined} aria-hidden="true">
-      <span>{name === 'Studio head' ? 'SA' : initials(name)}</span>
+      <span>{initials(name)}</span>
     </span>
   );
 }
@@ -81,22 +84,28 @@ export function PageHead({ eyebrow, live, title, accent, after, summary, actions
   );
 }
 
-const ToastCtx = createContext<(msg: string) => void>(() => {});
+type ToastTone = 'success' | 'error';
+const ToastCtx = createContext<(msg: string, tone?: ToastTone) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; tone: ToastTone } | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((m: string) => {
-    setMsg(m);
+  const show = useCallback((text: string, tone: ToastTone = 'success') => {
+    setMsg({ text, tone });
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(null), 3200);
+    timer.current = window.setTimeout(() => setMsg(null), tone === 'error' ? 6000 : 3200);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
       <div aria-live="polite">
         {msg && (
-          <div className="toast bc-glass"><span className="bc-badge bc-badge--approved" style={{ padding: 4 }}><Icon name="check" size={14} /></span>{msg}</div>
+          <div className="toast bc-glass" role={msg.tone === 'error' ? 'alert' : undefined}>
+            <span className={`bc-badge bc-badge--${msg.tone === 'error' ? 'urgent' : 'approved'}`} style={{ padding: 4 }}>
+              <Icon name={msg.tone === 'error' ? 'alert' : 'check'} size={14} />
+            </span>
+            {msg.text}
+          </div>
         )}
       </div>
     </ToastCtx.Provider>
