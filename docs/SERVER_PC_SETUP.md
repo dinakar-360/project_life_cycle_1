@@ -1,5 +1,7 @@
 # Setting up the Cycle 360 server PC
 
+> **Decided 2026-12-11: Cycle 360 runs on the Synology NAS (DS425+) instead. Follow `docs/NAS_SETUP.md`.** This guide is kept as the alternative if a separate server PC is ever needed. In `.env`, set `APP_UID=1000`, `APP_GID=1000`, `HTTP_PORT=80`, `HTTPS_PORT=443` and `BACKUP_PATH=/mnt/nas/backups`.
+
 About an hour, once. You need: the server PC (any mini-PC with 8 GB RAM and an SSD), a USB stick, the office network, and someone with the NAS admin password.
 
 ## 1. Install Ubuntu
@@ -61,7 +63,7 @@ In `.env`:
 - `NAS_PATH`: leave as `/mnt/nas/Jobs` unless you mounted the NAS elsewhere.
 - `UPLOAD_MAX_MB`: largest single upload, 2048 (2 GB) by default.
 
-Point the backups at the NAS: `ln -s /mnt/nas/backups backups` (create the folder on the NAS first).
+Point the backups at the NAS: set `BACKUP_PATH=/mnt/nas/backups` in `.env` (create the folder on the NAS first).
 
 ## 5. Start it
 
@@ -71,6 +73,13 @@ docker compose ps
 ```
 
 All four services (`db`, `app`, `caddy`, `backup`) should show **running** or **healthy** within a minute. The app sets up the database by itself on start.
+
+Copy Caddy's public root certificate where the app can read it (the System page and the desktop app need it; Caddy keeps its own copy readable only by itself):
+
+```sh
+mkdir -p certs
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt certs/root.crt && chmod 644 certs/root.crt
+```
 
 Base data (job types, studio hours):
 

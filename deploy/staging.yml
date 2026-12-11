@@ -1,24 +1,17 @@
-# Test copy of Cycle 360 on the same server PC: its own database, backups and NAS test folder,
-# reachable at https://SITE_ADDRESS:8443. Try every update here before the real one.
+# Test copy of Cycle 360 beside the real one: its own database, backups and test Jobs folder.
+# Try every update here before the real one.
 #
 #   docker compose -p cycle360-test --env-file .env.staging -f docker-compose.yml -f deploy/staging.yml --profile full up -d --build
 #
-# .env.staging: copy .env, use a different DB_PASSWORD, and set NAS_PATH to a test folder
-# (e.g. /mnt/nas/Jobs-test), never the real Jobs folder.
+# .env.staging: copy .env, then use a different DB_PASSWORD, other ports (HTTP_PORT=9080,
+# HTTPS_PORT=9443), BACKUP_PATH to a test backups folder, and NAS_PATH to a test Jobs folder,
+# never the real one.
 services:
   db:
     ports: !reset []
   app:
     volumes: !override
       - ${NAS_PATH:?Set NAS_PATH to a test folder in .env.staging}:/nas
-      - ./backups-test:/backups:ro
+      - ${BACKUP_PATH:?Set BACKUP_PATH to a test folder in .env.staging}:/backups:ro
       - ./downloads:/downloads:ro
-      - caddy-data:/caddy:ro
-  caddy:
-    ports: !override
-      - "8443:443"
-  backup:
-    volumes: !override
-      - ./backups-test:/backups
-      - ./deploy/backup.crontab:/etc/cycle360.crontab:ro
-      - ./deploy/restore-test.sh:/restore-test.sh:ro
+      - ./certs-test:/certs:ro

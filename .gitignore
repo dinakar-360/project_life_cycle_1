@@ -20,3 +20,6 @@ backups-test/
 downloads/*
 !downloads/.gitkeep
 .env.staging
+# Caddy's public root certificate, copied out once (setup guides)
+certs/
+certs-test/

@@ -1,5 +1,6 @@
-# Cycle 360 · runs the whole stack on the server PC (or any PC with Docker for testing).
-#   docker compose up -d            → database + app on https://<server>/  (Caddy, port 443)
+# Cycle 360 · runs the whole stack on the Synology NAS (docs/NAS_SETUP.md), a server PC
+# (docs/SERVER_PC_SETUP.md), or any PC with Docker for testing.
+#   docker compose --profile full up -d  → database + app on https://<server>:HTTPS_PORT/ (Caddy)
 #   docker compose up -d db         → database only, for development
 # Settings come from .env next to this file (copy .env.example).
 name: cycle360
@@ -28,6 +29,8 @@ services:
   app:
     build: .
     restart: unless-stopped
+    # Synology: run as the DSM user that owns the Cycle360 shared folder (APP_UID/APP_GID in .env).
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
     profiles: ["full"]
     depends_on:
       db:
@@ -37,19 +40,21 @@ services:
       DATABASE_URL: postgresql://cycle360:${DB_PASSWORD}@db:5432/cycle360
       COOKIE_SECURE: "true"
       TZ: Asia/Kolkata
+      HOME: /tmp
       NAS_ROOT: /nas
       UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-2048}
       # Phase 7: health checks read the backups, /downloads serves the desktop installers,
-      # and the System page shows the fingerprint of Caddy's root certificate.
+      # and the System page shows the fingerprint of Caddy's root certificate. Caddy keeps its own copy
+      # readable only by itself, so the setup guide copies the public root.crt into ./certs once.
       BACKUP_DIR: /backups
       DOWNLOADS_DIR: /downloads
-      CERT_ROOT_FILE: /caddy/pki/authorities/local/root.crt
+      CERT_ROOT_FILE: /certs/root.crt
     volumes:
-      # The NAS share mounted on the server PC (docs/SERVER_PC_SETUP.md, step 3). Job folders live in its Jobs folder.
+      # The studio's Jobs folder: on the NAS itself (docs/NAS_SETUP.md) or an SMB mount (docs/SERVER_PC_SETUP.md).
       - ${NAS_PATH:-./nas-dev}:/nas
-      - ./backups:/backups:ro
+      - ${BACKUP_PATH:-./backups}:/backups:ro
       - ./downloads:/downloads:ro
-      - caddy-data:/caddy:ro
+      - ./certs:/certs:ro
 
   caddy:
     image: caddy:2-alpine
@@ -57,8 +62,9 @@ services:
     profiles: ["full"]
     depends_on: [app]
     ports:
-      - "80:80"
-      - "443:443"
+      # Synology's own web pages use 80/443, so on the NAS set HTTP_PORT=8080 and HTTPS_PORT=8443.
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
     volumes:
@@ -76,10 +82,10 @@ services:
       PGPASSWORD: ${DB_PASSWORD}
       TZ: Asia/Kolkata
     # Schedule in deploy/backup.crontab: nightly dump at 11:30 PM (kept 30 days) and the Sunday 2 AM
-    # restore test (deploy/restore-test.sh). On the server PC ./backups links to the NAS (docs/SERVER_PC_SETUP.md).
+    # restore test (deploy/restore-test.sh). BACKUP_PATH puts the dumps on the NAS (setup guides).
     entrypoint: ["/bin/sh", "-c", "crontab /etc/cycle360.crontab && crond -f -L /dev/stdout"]
     volumes:
-      - ./backups:/backups
+      - ${BACKUP_PATH:-./backups}:/backups
       - ./deploy/backup.crontab:/etc/cycle360.crontab:ro
       - ./deploy/restore-test.sh:/restore-test.sh:ro
 

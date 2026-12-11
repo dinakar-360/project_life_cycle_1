@@ -40,14 +40,22 @@ Done on 2026-12-11 against the development setup on one PC. Before go-live, also
 
 **Found and fixed.** The job list returned "the first 500 jobs by due date". After about four months of work the Job board would have shown old finished jobs and dropped the current ones. It now always returns every open job, plus jobs finished in the last 90 days (at most 1,500). Search still covers everything. The test checks that all 120 open jobs appear among 4,000.
 
-## Still to do on the server PC (before go-live)
+## Still to do on the NAS (before go-live)
 
-1. Start the test copy (`docs/SERVER_PC_SETUP.md` section 10) and run a ZAP baseline scan against it from any PC with Docker:
-   `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://SITE_ADDRESS:8443 -I`
+Setup: `docs/NAS_SETUP.md` (Cycle 360 runs on BC-NAS, a Synology DS425+).
+
+1. Run a ZAP baseline scan from any PC with Docker against the NAS (or the test copy on 9443):
+   `docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://NAS_ADDRESS:8443 -I`
    Note any warnings here.
-2. Confirm ports: only 80/443 (and 8443 for the test copy) answer from another PC; Postgres (5432) must not.
+2. Confirm from another PC that only DSM's own ports and 8443 (9443 for the test copy) answer; Postgres (5432) must not.
 3. Run `docker compose exec backup sh /restore-test.sh` once and check the System page shows it.
 4. Install the desktop app on one Windows PC and one Mac; check the security code matches the System page.
+
+**Rehearsed on 2026-12-11:**
+- The full stack ran on a development PC exactly as configured for the NAS: app as user 1027:100, Caddy on a custom HTTPS port, and the root certificate copied into `certs/`.
+- The desktop app connected over HTTPS. Its security code matched OpenSSL's fingerprint of the root, and the sign-in page loaded.
+- With a different certificate trusted instead, the app refused the server and showed "Security check failed".
+- The rehearsal found that Caddy stores its root certificate readable only by itself. The app could not have read it, so the setup now copies the public certificate into `certs/`.
 
 ## Accepted for now
 

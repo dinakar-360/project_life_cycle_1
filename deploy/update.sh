@@ -2,18 +2,22 @@
 # Updates Cycle 360 on the server PC to the newest version on GitHub.
 #   sh deploy/update.sh            → the real studio copy
 #   sh deploy/update.sh --staging  → the test copy (do this first)
+# On the Synology NAS run it with sudo (docker needs it there).
 # Steps: database backup → keep the running image as "previous" → pull → build → start → health check.
 # If the new version does not become healthy in 3 minutes, the previous image is started again.
 set -eu
 cd "$(dirname "$0")/.."
 
 if [ "${1:-}" = "--staging" ]; then
-  PROJECT=cycle360-test; BACKUPS=backups-test
+  PROJECT=cycle360-test; ENVFILE=.env.staging
   COMPOSE="docker compose -p $PROJECT --env-file .env.staging -f docker-compose.yml -f deploy/staging.yml --profile full"
 else
-  PROJECT=cycle360; BACKUPS=backups
+  PROJECT=cycle360; ENVFILE=.env
   COMPOSE="docker compose -p $PROJECT --profile full"
 fi
+# Same backups folder the nightly dumps use (BACKUP_PATH in the env file), else ./backups.
+BACKUPS=$(sed -n 's/^BACKUP_PATH=//p' "$ENVFILE" | tail -n 1)
+BACKUPS=${BACKUPS:-backups}
 IMAGE="$PROJECT-app"
 STAMP=$(date +%F-%H%M)
 

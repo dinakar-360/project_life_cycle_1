@@ -1,7 +1,7 @@
 {
   "name": "cycle360-desktop",
   "productName": "Cycle 360",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cycle 360 desktop app for 360 BC (Windows and Mac)",
   "author": "360 BC The Brand Club",
   "private": true,

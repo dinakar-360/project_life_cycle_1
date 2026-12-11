@@ -41,13 +41,17 @@ const serverOrigin = () => getSettings().server ?? null;
 const serverHost = () => { const s = serverOrigin(); return s ? new URL(s).hostname : null; };
 
 /** Accept the studio server only if its chain ends at the pinned root (or, with no pin, a publicly trusted chain). */
+/** When the studio server's certificate was last refused (a refusal shows up as a plain network error). */
+let lastCertRefusal = 0;
+
 function guard(ses: Session) {
   ses.setCertificateVerifyProc((req, done) => {
     const host = serverHost();
     if (!host || req.hostname !== host) return done(-3); // anything else: Chromium's normal checks
     const { rootPem } = getSettings();
-    if (rootPem) return done(chainTrusted(req.certificate, req.hostname, rootPem) ? 0 : -2);
-    return done(req.verificationResult === 'net::OK' ? 0 : -2);
+    const ok = rootPem ? chainTrusted(req.certificate, req.hostname, rootPem) : req.verificationResult === 'net::OK';
+    if (!ok) lastCertRefusal = Date.now();
+    return done(ok ? 0 : -2);
   });
 }
 
@@ -121,7 +125,8 @@ function openMain(path = '/') {
     win.on('closed', () => { win = null; });
     win.webContents.on('did-fail-load', (_e, code, desc, url, isMain) => {
       if (!isMain || code === -3) return; // -3: aborted by a new navigation
-      const reason = code <= -200 && code > -300 ? 'certificate' : 'offline';
+      const refused = Date.now() - lastCertRefusal < 15_000;
+      const reason = refused || (code <= -200 && code > -300) ? 'certificate' : 'offline';
       void win?.loadURL(page('offline.html', { reason, detail: `${desc} (${code})`, url }));
     });
     win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) showMain(); });

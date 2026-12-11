@@ -16,7 +16,7 @@ npm run dist:mac    # on a Mac   → release/Cycle360-<version>.dmg + .zip + lat
 
 A Mac installer can only be built on a Mac. Without one, use GitHub → Actions → **Desktop installers** → Run workflow, which builds both.
 
-Copy everything in `release/` (installers, `.blockmap`, `latest*.yml`) to the server PC's `downloads/` folder. See `docs/SERVER_PC_SETUP.md` section 8.
+Copy everything in `release/` (installers, `.blockmap`, `latest*.yml`) to the `downloads/` folder next to the app on the NAS. See `docs/NAS_SETUP.md` section 6.
 
 To release an update, raise `version` in `package.json`, build, and copy the new files to `downloads/`.
 
