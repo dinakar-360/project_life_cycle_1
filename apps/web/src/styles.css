@@ -484,3 +484,58 @@ button.p5-tr { cursor: pointer; } button.p5-tr:hover { background: var(--track);
 .check-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: #b8913a; flex: none; }
 .check-row > span { display: flex; flex-direction: column; gap: 2px; }
 .day-bars--dense { gap: 3px; } .day-bars--dense > div { font-size: 9px; } .day-bars--dense > div > i { border-radius: 4px; } .day-bars--dense > div > b { display: none; } .day-bars--dense > div:nth-child(even) > span { visibility: hidden; }
+
+/* ---- Phase 6 design samples (reports) ---- */
+.p6-mark { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; background: linear-gradient(135deg, var(--b1), var(--b2)); color: #fff; font: 800 12px/1 var(--font-sans); letter-spacing: .02em; }
+.p6-play { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, .92); }
+.p6-client { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 20px; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.p6-client:hover, .p6-client.on { background: var(--track); }
+.p6-client__logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font: 800 12px/1 var(--font-sans); flex: none; }
+.p6-client__body { display: flex; flex-direction: column; gap: 2px; }
+.p6-sw { display: flex; gap: 4px; } .p6-sw i { width: 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
+.p6-color { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border-control); font: 500 13px/1 var(--font-mono, monospace); color: var(--ink); }
+.p6-color i { width: 18px; height: 18px; border-radius: 5px; }
+.p6-mini { position: relative; height: 90px; border-radius: 10px; overflow: hidden; background: var(--bink); color: #fff; display: flex; align-items: flex-end; gap: 10px; padding: 12px; font-size: 13px; font-weight: 600; }
+.p6-mini__band { position: absolute; inset: 0 0 45% 0; background: linear-gradient(140deg, var(--b1), var(--b2)); clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); }
+.p6-mini .p6-mark { position: relative; background: #fff; color: var(--b1); } .p6-mini span { position: relative; }
+.p6-build { display: grid; grid-template-columns: 16px 18px 64px 1fr; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: var(--track); }
+.p6-build input[type=checkbox] { width: 18px; height: 18px; accent-color: #b8913a; }
+.p6-build__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .p6-build__body .input { font-size: 13px; padding: 8px 10px; }
+.p6-send { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--track); }
+.p6-send > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.p6-client__logo--img { background: #fff; padding: 5px; box-shadow: inset 0 0 0 1px var(--line, rgba(0,0,0,.08)); }
+.p6-client__logo img, .p6-mark--img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.p6-mark--img { background: #fff; padding: 4px; width: 34px; }
+.p6-edit { display: flex; flex-direction: column; gap: 12px; }
+.p6-logo-row { display: flex; gap: 14px; align-items: center; }
+.p6-logo-row__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.p6-color input[type=color] { width: 26px; height: 26px; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; }
+.p6-color span { flex: 1; font-variant-numeric: tabular-nums; }
+.p6-color__clear { appearance: none; border: 0; background: none; color: var(--ink-muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+.p6-color__clear:hover { background: var(--track); color: var(--ink); }
+.p6-contact { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; padding: 8px; border-radius: 12px; background: var(--track); }
+.p6-contact .input { font-size: 13px; padding: 8px 10px; min-width: 0; }
+.p6-contact .input:first-child { grid-column: 1 / 3; }
+.p6-contact .input:nth-child(2) { grid-row: 2; }
+.p6-contact .input:nth-child(3) { grid-row: 2; grid-column: 2 / 4; }
+.p6-contact .p6-color__clear { grid-row: 1; grid-column: 3; }
+.p6-month { display: flex; align-items: center; gap: 10px; }
+.p6-month b { min-width: 120px; text-align: center; }
+.p6-send--link { appearance: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; flex-direction: row; }
+.p6-send--link > div { display: flex; flex-direction: column; gap: 2px; }
+.p6-send--link:hover { box-shadow: inset 0 0 0 1px #b8913a; }
+.p6-rhead { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.p6-rhead__main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.p6-rhead__main .p6-client__logo { border-radius: 16px; font-size: 15px; }
+.p6-build { grid-template-columns: 22px 18px 64px 1fr; }
+.p6-build--view { grid-template-columns: 64px 1fr; }
+.p6-build.off { opacity: .5; }
+.p6-order { display: flex; flex-direction: column; gap: 2px; }
+.p6-order button { appearance: none; border: 0; background: none; color: var(--ink-muted); font-size: 10px; line-height: 1; padding: 3px; border-radius: 6px; cursor: pointer; }
+.p6-order button:hover:not(:disabled) { background: var(--track); color: var(--ink); }
+.p6-order button:disabled { opacity: .3; cursor: default; }
+.p6-thumb { position: relative; width: 64px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; display: block; }
+.p6-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; background: #fff; }
+.p6-summary { margin: 0; font-style: italic; color: var(--ink-muted); }
+.p6-changes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; box-shadow: inset 3px 0 0 #e0773a; }
+.p6-hist { display: flex; gap: 10px; align-items: flex-start; }

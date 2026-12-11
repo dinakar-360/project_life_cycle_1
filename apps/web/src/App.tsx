@@ -10,11 +10,13 @@ import { Account } from './pages/Account';
 import { AdminHome } from './pages/AdminHome';
 import { ApprovalDetail } from './pages/ApprovalDetail';
 import { Approvals } from './pages/Approvals';
-import { ComingSoon } from './pages/ComingSoon';
+import { Clients } from './pages/Clients';
 import { DesignerHome } from './pages/DesignerHome';
 import { JobBoard } from './pages/JobBoard';
 import { Login } from './pages/Login';
 import { PremiumSamples } from './pages/PremiumSamples';
+import { Reports } from './pages/Reports';
+import { ReportDetail } from './pages/ReportDetail';
 import { SuperAdminHome } from './pages/SuperAdminHome';
 import { Team } from './pages/Team';
 import { Stats } from './pages/Stats';
@@ -40,13 +42,6 @@ function Only({ roles, children }: { roles: Role[]; children: ReactNode }) {
   return user && roles.includes(user.role) ? children : <Navigate to="/" replace />;
 }
 
-function ReportsSoon() {
-  const { user } = useSession();
-  return user?.role === 'member'
-    ? <ComingSoon phase="Phase 6" title="My reports" text="One report per client per month: everything you made for that client, as PDF and PPT in the client’s style. You build it; the Admin and Super Admin approve it before it goes out." />
-    : <ComingSoon phase="Phase 6" title="Reports" text="Monthly client reports made by each designer and editor. You approve them here (Admin, then Super Admin) and send them to the client." />;
-}
-
 function Home() {
   const { user } = useSession();
   if (user?.role === 'super_admin') return <SuperAdminHome />;
@@ -70,10 +65,11 @@ export default function App() {
                 <Route path="approvals/:id" element={<ApprovalDetail />} />
                 <Route path="team" element={<Only roles={STAFF}><Team /></Only>} />
                 <Route path="account" element={<Account />} />
-                <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 6" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
+                <Route path="clients" element={<Only roles={STAFF}><Clients /></Only>} />
                 <Route path="stats" element={<Only roles={STAFF}><Stats /></Only>} />
                 <Route path="stats/people/:id" element={<Only roles={STAFF}><PersonStats /></Only>} />
-                <Route path="reports" element={<ReportsSoon />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="reports/:id" element={<ReportDetail />} />
                 <Route path="upload" element={<Only roles={MEMBERS}><Navigate to="/#upload" replace /></Only>} />
                 <Route path="time" element={<Only roles={MEMBERS}><TimeLog /></Only>} />
                 <Route path="my-stats" element={<Only roles={MEMBERS}><PersonStats /></Only>} />

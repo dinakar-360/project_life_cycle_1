@@ -70,3 +70,12 @@ export function uploadFile(jobId: string, file: File, onProgress: (pct: number, 
     xhr.send(file);
   });
 }
+
+/** Sends a file as the raw request body (logos). */
+export async function uploadRaw<T>(path: string, file: Blob): Promise<T> {
+  const res = await fetch(`/api/v1${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'x-requested-with': 'cycle360', 'content-type': 'application/octet-stream' }, body: file })
+    .catch(() => { throw new ApiFailure(0, 'offline', 'Can’t reach the Cycle 360 server. Check the office network or VPN and try again.'); });
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
+  if (!res.ok) throw new ApiFailure(res.status, data?.error ?? 'error', data?.message ?? 'Upload failed. Try again.');
+  return data as T;
+}

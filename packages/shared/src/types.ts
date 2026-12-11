@@ -29,7 +29,15 @@ export interface UserDTO {
   lastLoginAt: string | null;
 }
 
-export interface ClientDTO { id: string; name: string; adminApprovalEnough: boolean }
+export interface ClientContactDTO { id: string; name: string; phone: string; email: string }
+export interface ClientDTO {
+  id: string; name: string; adminApprovalEnough: boolean;
+  brandPrimary: string | null; brandSecondary: string | null;
+  /** Logo URL (changes when the logo changes), or null. */
+  logoUrl: string | null;
+  contacts: ClientContactDTO[];
+  jobsThisMonth: number;
+}
 export interface JobTypeDTO { id: string; name: string; code: string; defaultHours: number }
 
 export type FileStatus = 'processing' | 'ready' | 'failed';
@@ -130,4 +138,26 @@ export interface PersonStatsDTO {
   /** Why changes were asked in the last 10 rounds. */
   reasons: { label: string; n: number }[];
   reasonRounds: number;
+}
+
+// ---------- Phase 6: reports ----------
+export type ReportStage = 'draft' | 'admin_review' | 'superadmin_review' | 'approved' | 'sent';
+export interface ReportClientDTO { id: string; name: string; brandPrimary: string | null; brandSecondary: string | null; logoUrl: string | null }
+export interface ReportItemDTO {
+  jobId: string; title: string; type: string; deliveredAt: string; note: string; include: boolean;
+  /** File whose preview image shows the creative (null: no preview). */
+  previewFileId: string | null; isVideo: boolean;
+}
+export interface ReportReviewDTO { step: 'admin' | 'super_admin'; decision: 'approved' | 'changes'; note: string; by: string; at: string }
+export interface ReportDTO {
+  id: string; client: ReportClientDTO; authorId: string; authorName: string; authorTitle: string;
+  /** "2026-12" */ month: string; monthLabel: string;
+  stage: ReportStage; round: number; summary: string; rowVersion: number;
+  items: ReportItemDTO[]; reviews: ReportReviewDTO[];
+  sentAt: string | null; hasFiles: boolean; updatedAt: string;
+}
+/** One employee × client × month: the report if started, and how many creatives it can show. */
+export interface ReportCardDTO {
+  client: ReportClientDTO; author: { id: string; name: string }; month: string; monthLabel: string; creatives: number;
+  report: { id: string; stage: ReportStage; round: number; updatedAt: string; sentAt: string | null } | null;
 }

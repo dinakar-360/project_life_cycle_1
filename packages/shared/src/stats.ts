@@ -137,3 +137,23 @@ export function trendBuckets(period: StatsPeriod, r: PeriodRange): { from: Date;
   }
   return out;
 }
+
+// ---------- Months (reports) ----------
+/** "2026-12" for an instant, in India time. */
+export function monthKeyOf(at: Date): string {
+  const l = new Date(at.getTime() + IST);
+  return `${l.getUTCFullYear()}-${String(l.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+/** The India-time month "2026-12": its start and end instants, the DATE stored for it, and labels. */
+export function monthRange(key: string) {
+  const [y, m] = key.split('-').map(Number);
+  return {
+    from: new Date(Date.UTC(y, m - 1, 1) - IST), to: new Date(Date.UTC(y, m, 1) - IST),
+    date: new Date(Date.UTC(y, m - 1, 1)),
+    label: `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`,
+    /** A moment inside the month (for NAS folder names). */
+    mid: new Date(Date.UTC(y, m - 1, 15)),
+  };
+}
+/** Last month's key (reports are usually for the month just finished). */
+export const previousMonthKey = (at = new Date()) => monthKeyOf(new Date(monthRange(monthKeyOf(at)).from.getTime() - 1));

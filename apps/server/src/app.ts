@@ -18,6 +18,8 @@ import { fileRoutes } from './routes/files.ts';
 import { liveRoutes } from './routes/live.ts';
 import { timeRoutes } from './routes/time.ts';
 import { statsRoutes } from './routes/stats.ts';
+import { clientRoutes } from './routes/clients.ts';
+import { reportRoutes } from './routes/reports.ts';
 import { Scheduler } from './scheduler.ts';
 import type { Services } from './services.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -86,6 +88,8 @@ export async function buildApp(config: Config, db: Db) {
     timeRoutes(api, services);
     liveRoutes(api, services);
     statsRoutes(api, services);
+    clientRoutes(api, services);
+    reportRoutes(api, services);
   }, { prefix: '/api/v1' });
 
   // Production: serve the built web app, with every non-API path falling back to index.html.

@@ -37,9 +37,19 @@ export const updateUserInput = z.object({
 
 export const resetPasswordInput = z.object({ tempPassword: password });
 
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #E2481F');
+export const clientContactInput = z.object({
+  name: z.string().trim().min(1, 'Give the contact a name').max(80),
+  phone: z.string().trim().max(30).optional().default(''),
+  email: z.union([z.literal(''), z.string().trim().email('That email doesn’t look right')]).optional().default(''),
+});
 export const createClientInput = z.object({
   name,
   adminApprovalEnough: z.boolean().default(false),
+  brandPrimary: hex.nullable().optional(),
+  brandSecondary: hex.nullable().optional(),
+  /** Replaces all contacts when given. */
+  contacts: z.array(clientContactInput).max(10).optional(),
 });
 
 export const priority = z.enum(['normal', 'high', 'rush']);
@@ -110,3 +120,15 @@ export const statsQuery = z.object({
   client: z.string().uuid().optional(),
   user: z.string().uuid().optional(),
 });
+
+// Phase 6: reports
+const monthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month like 2026-12');
+export const reportListQuery = z.object({ month: monthKey.optional() });
+export const createReportInput = z.object({ clientId: z.string().uuid(), month: monthKey });
+export const updateReportInput = z.object({
+  ...versioned,
+  summary: z.string().trim().max(500).optional(),
+  items: z.array(z.object({ jobId: z.string().uuid(), note: z.string().trim().max(300), include: z.boolean() })).max(300).optional(),
+});
+export const reportActionInput = z.object({ ...versioned });
+export const reportChangesInput = z.object({ ...versioned, note: z.string().trim().min(1, 'Say what to change').max(1000) });

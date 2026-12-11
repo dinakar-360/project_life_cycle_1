@@ -48,6 +48,8 @@ export async function signIn(app: FastifyInstance, email: string, password = DEM
     getWith: (url: string, headers: Record<string, string>) => send('GET', url, undefined, headers),
     upload: (jobId: string, name: string, body: Buffer) =>
       app.inject({ method: 'POST', url: `/api/v1/jobs/${jobId}/uploads?name=${encodeURIComponent(name)}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { c360_sid: cookie.value }, payload: body }),
+    raw: (url: string, body: Buffer) =>
+      app.inject({ method: 'POST', url: `/api/v1${url}`, headers: { ...H, 'content-type': 'application/octet-stream' }, cookies: { c360_sid: cookie.value }, payload: body }),
     cookie,
   };
 }

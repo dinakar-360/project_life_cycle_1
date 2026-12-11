@@ -1,11 +1,10 @@
-import { createClientInput, createUserInput, resetPasswordInput, updateUserInput } from '@cycle360/shared';
+import { createUserInput, resetPasswordInput, updateUserInput } from '@cycle360/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { audit } from '../audit.ts';
 import { hashPassword, me, requireUser, STAFF, SUPER, toUserDTO } from '../auth.ts';
 import type { Db } from '../db.ts';
 import { conflict, notFound, parse } from '../errors.ts';
-import { folderSafe } from '@cycle360/shared';
 
 const idParam = z.object({ id: z.string().uuid('That id isn’t valid') });
 
@@ -57,28 +56,7 @@ export function userRoutes(app: FastifyInstance, db: Db) {
     return { user: toUserDTO(updated) };
   });
 
-  // ── Clients and job types ──
-  app.get('/clients', { preHandler: requireUser(STAFF) }, async () => {
-    const clients = await db.client.findMany({ where: { deletedAt: null, isActive: true }, orderBy: { name: 'asc' } });
-    return { clients: clients.map((c) => ({ id: c.id, name: c.name, adminApprovalEnough: c.adminApprovalEnough })) };
-  });
-
-  app.post('/clients', { preHandler: requireUser(STAFF) }, async (req) => {
-    const input = parse(createClientInput, req.body);
-    const existing = await db.client.findFirst({ where: { name: { equals: input.name, mode: 'insensitive' } } });
-    if (existing) throw conflict(`${existing.name} is already a client.`);
-    const c = await db.client.create({ data: { name: input.name, folderName: folderSafe(input.name), adminApprovalEnough: input.adminApprovalEnough } });
-    return { client: { id: c.id, name: c.name, adminApprovalEnough: c.adminApprovalEnough } };
-  });
-
-  app.patch('/clients/:id', { preHandler: requireUser(STAFF) }, async (req) => {
-    const { id } = parse(idParam, req.params);
-    const input = parse(createClientInput.partial().strict(), req.body);
-    const c = await db.client.update({ where: { id }, data: input }).catch(() => { throw notFound('That client'); });
-    await audit(db, req, 'client_updated', { entity: 'client', entityId: id, after: input });
-    return { client: { id: c.id, name: c.name, adminApprovalEnough: c.adminApprovalEnough } };
-  });
-
+  // ── Job types (clients: routes/clients.ts) ──
   app.get('/job-types', { preHandler: requireUser() }, async () => {
     const types = await db.jobType.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
     return { jobTypes: types.map((t) => ({ id: t.id, name: t.name, code: t.code, defaultHours: t.defaultHours })) };

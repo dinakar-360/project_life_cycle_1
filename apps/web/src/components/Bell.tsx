@@ -62,7 +62,7 @@ export function Bell() {
               const look = LOOK[n.type] ?? { icon: 'bell' as IconName, tone: 'neutral' };
               return (
                 <button type="button" key={n.id} className={`notif__row${n.readAt ? '' : ' unread'}`}
-                  onClick={() => { if (!n.readAt) void markRead([n.id]); setOpen(false); if (n.jobId) navigate(`/approvals/${n.jobId}`); }}>
+                  onClick={() => { if (!n.readAt) void markRead([n.id]); setOpen(false); if (n.jobId) navigate(`/approvals/${n.jobId}`); else if (n.type.startsWith('report.')) navigate('/reports'); }}>
                   <span className={`notif__icon tone-${look.tone}`}><Icon name={look.icon} size={16} /></span>
                   <span className="notif__text"><b>{n.title}</b>{n.body && <span className="small muted">{n.body}</span>}</span>
                   <span className="small muted notif__ago">{ago(n.createdAt)}</span>
