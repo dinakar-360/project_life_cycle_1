@@ -88,6 +88,8 @@ export const clientReplyInput = z.object({
   ...versioned,
   decision: z.enum(['approved', 'changes']),
   note: note.default(''),
+  /** The client asked for something new, not a fix: this round doesn't lower the designer's rating. */
+  newRequest: z.boolean().default(false),
 }).refine((v) => v.decision === 'approved' || v.note.length > 0, { message: 'Paste the client’s feedback', path: ['note'] });
 export const cancelInput = z.object({ ...versioned, reason: z.string().trim().min(1, 'Give a reason').max(500) });
 
@@ -101,3 +103,10 @@ export const jobQuery = z.object({
 export type LoginInput = z.infer<typeof loginInput>;
 export type CreateJobInput = z.input<typeof createJobInput>;
 export type CreateUserInput = z.infer<typeof createUserInput>;
+
+// Phase 5: stats
+export const statsQuery = z.object({
+  period: z.enum(['day', 'week', 'month', 'year']).default('month'),
+  client: z.string().uuid().optional(),
+  user: z.string().uuid().optional(),
+});

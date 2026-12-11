@@ -1,10 +1,10 @@
 // Studio overview (approved screen: SuperAdmin).
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApprovalRow } from '../components/ApprovalRow';
 import { Icon, Star } from '../components/Icon';
 import { Avatar, Badge, PageHead, Seg, useToast } from '../components/ui';
-import { STATS } from '../data/mock';
+import { delta, fmtMin, useStudioStats } from '../lib/stats';
 import { useJobs } from '../lib/store';
 import { isOpen, todayLabel } from '../lib/present';
 
@@ -14,20 +14,26 @@ const CLIENT_BARS = ['linear-gradient(90deg,#f6e2a4,#9a7424)', 'linear-gradient(
 export function SuperAdminHome() {
   const { jobs } = useJobs();
   const toast = useToast();
-  const [period, setPeriod] = useState('week');
+  const navigate = useNavigate();
+  const [period, setPeriod] = useState<'today' | 'week' | 'month' | 'year'>('week');
+  const { data: st } = useStudioStats(period === 'today' ? 'day' : period);
   const finals = jobs.filter((j) => j.stage === 'superadmin_review');
   const ongoing = jobs.filter(isOpen).length;
   const pending = jobs.filter((j) => j.stage === 'admin_review' || j.stage === 'superadmin_review').length;
   const cancelled = jobs.filter((j) => j.stage === 'cancelled').length;
-  const maxDay = Math.max(...STATS.perDay.map(([, n]) => n));
-  const maxClient = STATS.topClients[0][1];
-  const ftaDash = Math.round((STATS.firstTimeApproval / 100) * 239);
+  const fta = st?.quality.jobs ? st.quality.firstTime : null;
+  const ftaDash = Math.round(((fta ?? 0) / 100) * 239);
+  const perDay = st?.trend ?? [];
+  const maxDay = Math.max(1, ...perDay.map((d) => d.n));
+  const topClients = [...(st?.clients ?? [])].sort((a, b) => b.created + b.delivered - (a.created + a.delivered)).slice(0, 5);
+  const maxClient = Math.max(1, ...topClients.map((c) => c.created + c.delivered));
+  const where = st ? st.label : '…';
 
   return (
     <>
       <PageHead
         live eyebrow={`Super Admin · ${todayLabel()}`} title="Studio" accent="overview"
-        summary={`${finals.length} creative${finals.length === 1 ? '' : 's'} wait${finals.length === 1 ? 's' : ''} for your final approval. Studio figures below are samples until Phase 5.`}
+        summary={`${finals.length} creative${finals.length === 1 ? '' : 's'} wait${finals.length === 1 ? 's' : ''} for your final approval. Figures below are for ${where}.`}
         actions={<>
           <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" onClick={() => toast('Reports (PDF and PPT) arrive in Phase 6.')}><Icon name="reports" size={16} />Export report</button>
         </>}
@@ -54,21 +60,17 @@ export function SuperAdminHome() {
             <circle cx="48" cy="48" r="38" fill="none" stroke="var(--track)" strokeWidth="12" />
             <circle cx="48" cy="48" r="38" fill="none" stroke="url(#rg)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${ftaDash} 239`} transform="rotate(-90 48 48)" />
           </svg>
-          <div><div className="lbl">First-time approval</div><span className="num">{STATS.firstTimeApproval}%</span><div className="small muted" style={{ marginTop: 6 }}>clients approved with no changes</div></div>
+          <div><div className="lbl">First-time approval</div><span className="num">{fta == null ? '—' : `${fta}%`}</span><div className="small muted" style={{ marginTop: 6 }}>{st?.quality.jobs ? `of ${st.quality.jobs} delivered with no changes` : 'no jobs delivered yet'}</div></div>
         </div>
         <div className="card bc-glass">
           <div className="lbl">Avg. turnaround</div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{STATS.avgTurnaround}</span><span style={{ marginBottom: 6 }}><Badge tone="approved">{STATS.turnaroundDelta}</Badge></span></div>
-          <svg viewBox="0 0 200 40" width="100%" height="40" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="sp2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#d9b45a" stopOpacity=".35" /><stop offset="1" stopColor="#d9b45a" stopOpacity="0" /></linearGradient></defs>
-            <path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28 L200 40 L0 40Z" fill="url(#sp2)" />
-            <path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28" fill="none" stroke="#ef4046" strokeWidth="2.5" strokeLinejoin="round" />
-          </svg>
-          <div className="small muted">assign to client-approved</div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{fmtMin(st?.turnaround?.totalMin)}</span></div>
+          <div className="small muted">{st?.turnaround ? `average of ${st.turnaround.jobs} delivered` : 'no jobs delivered yet'}</div>
+          <div className="small muted">assigned → client approved, studio hours</div>
         </div>
         <div className="card bc-glass">
-          <div className="lbl">Active clients</div><span className="num">{STATS.activeClients}</span>
-          <div className="badges" style={{ marginTop: 6 }}>{['G Square', 'Challani', 'RLD', 'GT'].map((c) => <Badge key={c} tone="neutral">{c}</Badge>)}<Badge tone="neutral">+{STATS.activeClients - 4}</Badge></div>
+          <div className="lbl">Active clients</div><span className="num">{st?.clients.length ?? '—'}</span>
+          <div className="badges" style={{ marginTop: 6 }}>{topClients.slice(0, 4).map((c) => <Badge key={c.id} tone="neutral">{c.name}</Badge>)}{(st?.clients.length ?? 0) > 4 && <Badge tone="neutral">+{st!.clients.length - 4}</Badge>}</div>
         </div>
       </section>
 
@@ -81,24 +83,22 @@ export function SuperAdminHome() {
           </div>
           <div className="panel bc-glass">
             <div className="panel__head">
-              <div><div className="lbl">Performance · sample</div><h2 className="h2" style={{ marginTop: 4 }}>Team this week</h2></div>
-              <span className="caption">rating from approval rounds and deadlines met</span>
+              <div><div className="lbl">Performance · {where}</div><h2 className="h2" style={{ marginTop: 4 }}>Team</h2></div>
+              <Link to="/stats" className="caption">Rating: last 90 days · all stats</Link>
             </div>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Name</th><th>Delivered</th><th>Avg. time</th><th>First-time OK</th><th>Rating</th></tr></thead>
+                <thead><tr><th>Name</th><th>Delivered</th><th>Avg. turnaround</th><th>First-time OK</th><th>Rating</th></tr></thead>
                 <tbody>
-                  {STATS.team.map((p) => {
-                    return (
-                      <tr key={p.name}>
-                        <td><span className="person"><Avatar name={p.name} size="sm" ring={RING} /><span><b>{p.name}</b><br /><span className="caption">{p.title}</span></span></span></td>
-                        <td><b>{p.delivered}</b></td>
-                        <td>{p.avg}</td>
-                        <td><span className="ok-bar"><span><span style={{ width: `${p.firstTime}%` }} /></span>{p.firstTime}%</span></td>
-                        <td><span className="star"><Star />{p.rating.toFixed(1)}</span></td>
-                      </tr>
-                    );
-                  })}
+                  {(st?.people ?? []).map((p) => (
+                    <tr key={p.id} onClick={() => navigate(`/stats/people/${p.id}`)} style={{ cursor: 'pointer' }}>
+                      <td><span className="person"><Avatar name={p.name} size="sm" ring={RING} /><span><b>{p.name}</b><br /><span className="caption">{p.title}</span></span></span></td>
+                      <td><b>{p.delivered}</b></td>
+                      <td>{fmtMin(p.avgTurnMin)}</td>
+                      <td>{p.rating.jobs ? <span className="ok-bar"><span><span style={{ width: `${p.rating.firstTime}%` }} /></span>{p.rating.firstTime}%</span> : '—'}</td>
+                      <td>{p.rating.rating == null ? <span className="caption">{p.rating.jobs} of 5 jobs</span> : <span className="star"><Star />{p.rating.rating.toFixed(1)}</span>}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -107,20 +107,21 @@ export function SuperAdminHome() {
 
         <div className="split__side">
           <div className="panel bc-glass">
-            <div className="lbl">Delivered · per day</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 18px' }}><span className="num" style={{ fontSize: 40 }}>{STATS.deliveredWeek}</span><Badge tone="approved">{STATS.deliveredDelta}</Badge></div>
-            <div className="day-bars" role="img" aria-label={`Creatives delivered Monday to Saturday: ${STATS.perDay.map(([, n]) => n).join(', ')}`}>
-              {STATS.perDay.map(([d, n]) => (
-                <div key={d}><b>{n}</b><i className={n === maxDay ? 'hot' : ''} style={{ height: `${Math.round((n / maxDay) * 78)}%` }} /><span className="muted">{d}</span></div>
+            <div className="lbl">Delivered · {period === 'year' ? 'per month' : period === 'today' ? 'last 7 days' : 'per day'}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '4px 0 18px' }}><span className="num" style={{ fontSize: 40 }}>{st?.status.delivered ?? '—'}</span>{st && <Badge tone={st.status.delivered >= st.status.deliveredPrev ? 'approved' : 'changes'}>{delta(st.status.delivered, st.status.deliveredPrev)} vs {st.prevLabel}</Badge>}</div>
+            <div className={`day-bars${perDay.length > 12 ? ' day-bars--dense' : ''}`} role="img" aria-label={`Creatives delivered: ${perDay.map((d) => `${d.label} ${d.n}`).join(', ')}`}>
+              {perDay.map((d, i) => (
+                <div key={i}><b>{d.n || ''}</b><i className={d.n === maxDay && d.n > 0 ? 'hot' : ''} style={{ height: `${Math.max(2, Math.round((d.n / maxDay) * 78))}%` }} /><span className="muted">{d.label}</span></div>
               ))}
             </div>
           </div>
           <div className="panel bc-glass">
-            <div className="lbl" style={{ marginBottom: 12 }}>Top clients · jobs this month</div>
-            {STATS.topClients.map(([name, n], i) => (
-              <div key={name} style={{ padding: '7px 0' }}>
-                <div className="load-row__top"><span>{name}</span><b>{n}</b></div>
-                <div className="bar" style={{ height: 8, marginTop: 6 }}><span style={{ width: `${Math.round((n / maxClient) * 100)}%`, background: CLIENT_BARS[i] }} /></div>
+            <div className="lbl" style={{ marginBottom: 12 }}>Top clients · new + delivered jobs</div>
+            {topClients.length === 0 && <div className="empty small">No client jobs in this period.</div>}
+            {topClients.map((c, i) => (
+              <div key={c.id} style={{ padding: '7px 0' }}>
+                <div className="load-row__top"><span>{c.name}</span><b>{c.created + c.delivered}</b></div>
+                <div className="bar" style={{ height: 8, marginTop: 6 }}><span style={{ width: `${Math.round(((c.created + c.delivered) / maxClient) * 100)}%`, background: CLIENT_BARS[i] }} /></div>
               </div>
             ))}
           </div>

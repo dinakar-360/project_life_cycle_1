@@ -62,7 +62,7 @@ export function toJobDTO(j: FullJob): JobDTO {
     reviews: j.reviews.map((r) => ({
       step: r.step, decision: r.decision, note: r.note, reasons: r.reasons,
       by: r.step === 'client' ? j.client.name : (r.decidedBy?.name ?? 'Unknown'),
-      recordedBy: r.recordedBy?.name ?? null, at: r.createdAt.toISOString(),
+      recordedBy: r.recordedBy?.name ?? null, newRequest: r.clientNewRequest, at: r.createdAt.toISOString(),
     })),
     events: j.events.map((e) => ({ at: e.createdAt.toISOString(), text: e.message, tone: e.tone as Tone })),
   };
@@ -303,11 +303,11 @@ export function jobRoutes(app: FastifyInstance, s: Services) {
   });
 
   app.post('/jobs/:id/client-reply', { preHandler: requireUser(STAFF) }, async (req) => {
-    const { rowVersion, decision, note } = parse(clientReplyInput, req.body);
+    const { rowVersion, decision, note, newRequest } = parse(clientReplyInput, req.body);
     const user = me(req);
     const approved = decision === 'approved';
     const res = await act(req, approved ? 'client_approved' : 'client_changes', rowVersion, async (tx, job) => {
-      await tx.review.create({ data: { jobId: job.id, versionId: latest(job)?.id, step: 'client', decision, note, recordedById: user.id } });
+      await tx.review.create({ data: { jobId: job.id, versionId: latest(job)?.id, step: 'client', decision, note, recordedById: user.id, clientNewRequest: !approved && newRequest } });
       return approved
         ? { data: { clientApprovedAt: new Date() }, event: { type: 'client_approved', tone: 'approved', message: `${user.name} recorded: ${job.client.name} approved ${vLabel(job)}` } }
         : { event: { type: 'client_changes', tone: 'changes', message: `${user.name} recorded ${job.client.name}’s changes: ${note}` } };

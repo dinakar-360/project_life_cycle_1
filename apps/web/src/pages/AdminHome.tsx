@@ -5,7 +5,7 @@ import { AssignJobDialog } from '../components/AssignJobDialog';
 import { Icon } from '../components/Icon';
 import { ApprovalRow } from '../components/ApprovalRow';
 import { Avatar, Badge, PageHead, Seg } from '../components/ui';
-import { STATS } from '../data/mock';
+import { delta, useStudioStats } from '../lib/stats';
 import { useUser } from '../lib/session';
 import { useJobs, useTeam } from '../lib/store';
 import { isStaff } from '@cycle360/shared';
@@ -48,7 +48,9 @@ export function AdminHome() {
     { label: 'Changes requested', tone: 'changes', n: count('changes'), bg: 'linear-gradient(#ff9a6b,#e2481f)' },
   ] as const;
 
-  const pct = Math.round((STATS.deliveredWeek / STATS.weeklyTarget) * 100);
+  const { data: stats } = useStudioStats(period === 'today' ? 'day' : period);
+  const deliveredNow = stats?.status.delivered ?? 0;
+  const firstTime = stats?.quality.jobs ? stats.quality.firstTime : null;
 
   return (
     <>
@@ -92,10 +94,10 @@ export function AdminHome() {
           <div className="small muted">{firstRush ? <><Badge tone="urgent">Rush</Badge> {firstRush.client}, {firstRush.due.replace('Today, ', '')}</> : 'No rush jobs today'}</div>
         </div>
         <div className="card bc-glass">
-          <div className="card__top"><div className="lbl">Delivered · week</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{STATS.deliveredWeek}</span><span style={{ marginBottom: 6 }}><Badge tone="approved">{STATS.deliveredDelta} vs last week</Badge></span></div>
-          <div className="bar bar--glow" style={{ marginTop: 14 }}><span style={{ width: `${pct}%` }} /></div>
-          <div className="small muted"><b style={{ color: 'var(--ink)' }}>{pct}%</b> of the {STATS.weeklyTarget} weekly target · <span title="Real figures arrive in Phase 5">sample</span></div>
+          <div className="card__top"><div className="lbl">Delivered · {stats?.label ?? '…'}</div><span className="icon-tile icon-tile--green" aria-hidden="true"><Icon name="check" size={18} /></span></div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{deliveredNow}</span>{stats && <span style={{ marginBottom: 6 }}><Badge tone={deliveredNow >= stats.status.deliveredPrev ? 'approved' : 'changes'}>{delta(deliveredNow, stats.status.deliveredPrev)} vs {stats.prevLabel}</Badge></span>}</div>
+          <div className="bar bar--glow" style={{ marginTop: 14 }}><span style={{ width: `${firstTime ?? 0}%` }} /></div>
+          <div className="small muted">{firstTime == null ? 'No jobs delivered yet in this period' : <><b style={{ color: 'var(--ink)' }}>{firstTime}%</b> approved first time · <Link to="/stats">stats</Link></>}</div>
         </div>
       </section>
 

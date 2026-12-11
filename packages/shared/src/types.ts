@@ -56,6 +56,8 @@ export interface ReviewDTO {
   reasons: string[];
   by: string; // who decided (for client steps: the client's name)
   recordedBy: string | null; // Admin who typed in a client reply
+  /** Client changes marked as a new request (don't count against the rating). */
+  newRequest: boolean;
   at: string;
 }
 export interface EventDTO { at: string; text: string; tone: Tone }
@@ -93,3 +95,39 @@ export interface JobDTO {
 
 /** Standard error body returned by the API. */
 export interface ApiError { error: string; message: string; details?: unknown }
+
+// ---------- Phase 5: stats ----------
+export type PhaseKey = 'working' | 'admin' | 'super_admin' | 'client' | 'corrections';
+export interface RatingDTO { rating: number | null; jobs: number; firstTime: number; onTime: number; corrections: number }
+export interface PersonRowDTO {
+  id: string; name: string; title: string;
+  open: number; delivered: number; avgTurnMin: number | null; hoursMin: number;
+  rating: RatingDTO;
+}
+export interface ClientRowDTO { id: string; name: string; created: number; delivered: number; avgRounds: number | null; avgTurnMin: number | null }
+export interface StudioStatsDTO {
+  period: 'day' | 'week' | 'month' | 'year'; label: string; prevLabel: string;
+  status: { delivered: number; deliveredPrev: number; ongoing: number; waitingReview: number; withClient: number; cancelled: number; cancelledPrev: number };
+  trend: { label: string; n: number }[];
+  /** First-time / on-time / corrections for jobs delivered in the period (rating needs 5). */
+  quality: RatingDTO;
+  turnaround: { jobs: number; phases: Record<PhaseKey, number>; totalMin: number } | null;
+  hours: { loggedMin: number; manualMin: number; studioMin: number };
+  people: PersonRowDTO[];
+  clients: ClientRowDTO[];
+}
+export interface PersonStatsDTO {
+  user: { id: string; name: string; title: string };
+  rating: RatingDTO;
+  /** The 90 days before the current window. */
+  prevRating: number | null;
+  /** Rolling 90-day rating at the end of each of the last 6 months (null: not enough jobs). */
+  trend: { label: string; rating: number | null }[];
+  deliveredWeek: number; deliveredMonth: number; open: number; avgTurnMin: number | null;
+  /** Minutes per day, Mon–Sat of this week. */
+  week: { label: string; min: number }[];
+  weekManualMin: number;
+  /** Why changes were asked in the last 10 rounds. */
+  reasons: { label: string; n: number }[];
+  reasonRounds: number;
+}

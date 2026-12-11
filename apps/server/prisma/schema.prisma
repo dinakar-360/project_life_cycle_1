@@ -236,6 +236,7 @@ model Job {
   @@index([assigneeId, stage])
   @@index([clientId, createdAt])
   @@index([dueAt])
+  @@index([clientApprovedAt])
   @@map("jobs")
 }
 
@@ -298,6 +299,8 @@ model Review {
   note         String         @default("")
   decidedById  String?        @map("decided_by_id") @db.Uuid
   recordedById String?        @map("recorded_by_id") @db.Uuid
+  /** Client asked for something new (not a fix): not counted against the designer's rating. */
+  clientNewRequest Boolean    @default(false) @map("client_new_request")
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
   job        Job?     @relation(fields: [jobId], references: [id])

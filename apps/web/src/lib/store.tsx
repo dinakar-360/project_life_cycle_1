@@ -11,7 +11,7 @@ import { useSession } from './session';
 
 type Action =
   | { type: 'approve'; id: string }
-  | { type: 'requestChanges'; id: string; note: string; reasons?: string[] }
+  | { type: 'requestChanges'; id: string; note: string; reasons?: string[]; newRequest?: boolean }
   | { type: 'start'; id: string }
   | { type: 'submit'; id: string; note: string; fileIds?: string[] }
   | { type: 'create'; job: CreateJobInput };
@@ -82,7 +82,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
           break;
         case 'requestChanges':
           res = current.stage === 'with_client'
-            ? await api.post(`${path}/client-reply`, { rowVersion, decision: 'changes', note: a.note })
+            ? await api.post(`${path}/client-reply`, { rowVersion, decision: 'changes', note: a.note, newRequest: !!a.newRequest })
             : await api.post(`${path}/request-changes`, { rowVersion, note: a.note, reasons: a.reasons ?? [] });
           break;
       }

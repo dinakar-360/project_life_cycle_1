@@ -17,6 +17,8 @@ import { Login } from './pages/Login';
 import { PremiumSamples } from './pages/PremiumSamples';
 import { SuperAdminHome } from './pages/SuperAdminHome';
 import { Team } from './pages/Team';
+import { Stats } from './pages/Stats';
+import { PersonStats } from './pages/PersonStats';
 import { TimeLog } from './pages/TimeLog';
 
 const STAFF: Role[] = ['admin', 'super_admin'];
@@ -68,12 +70,13 @@ export default function App() {
                 <Route path="approvals/:id" element={<ApprovalDetail />} />
                 <Route path="team" element={<Only roles={STAFF}><Team /></Only>} />
                 <Route path="account" element={<Account />} />
-                <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
-                <Route path="stats" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Statistics" text="Day, week, month and year views of delivered, ongoing, pending and cancelled jobs, calculated from real data." /></Only>} />
+                <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 6" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
+                <Route path="stats" element={<Only roles={STAFF}><Stats /></Only>} />
+                <Route path="stats/people/:id" element={<Only roles={STAFF}><PersonStats /></Only>} />
                 <Route path="reports" element={<ReportsSoon />} />
                 <Route path="upload" element={<Only roles={MEMBERS}><Navigate to="/#upload" replace /></Only>} />
                 <Route path="time" element={<Only roles={MEMBERS}><TimeLog /></Only>} />
-                <Route path="my-stats" element={<Only roles={MEMBERS}><ComingSoon phase="Phase 5" title="My stats" text="Your delivered jobs, average time, first-time approvals and rating. Only you, the Admin and the Super Admin see these." /></Only>} />
+                <Route path="my-stats" element={<Only roles={MEMBERS}><PersonStats /></Only>} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

@@ -59,6 +59,7 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
   const [compare, setCompare] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [newRequest, setNewRequest] = useState(false);
   const decision = decisionFor(job, { id: user.id, role: user.role });
   const designer = job.assigneeName;
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,7 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
   async function sendBack() {
     if (!note.trim()) { setError(job.stage === 'with_client' ? 'Paste the client’s feedback first.' : `Tell ${designer} what to change.`); return; }
     setBusy(true);
-    const ok = await dispatch({ type: 'requestChanges', id: job.id, note: note.trim() });
+    const ok = await dispatch({ type: 'requestChanges', id: job.id, note: note.trim(), newRequest: job.stage === 'with_client' && newRequest });
     setBusy(false);
     if (!ok) return;
     toast(`Sent back to ${designer} · round ${job.round + 1}`);
@@ -180,6 +181,10 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
               <p className="small muted">Clients don’t sign in to Cycle 360 yet. Paste what they said on mail or WhatsApp.</p>
               <label htmlFor="note" className="field-label">Client feedback</label>
               <textarea id="note" className="textarea" rows={3} value={note} onChange={(e) => { setNote(e.target.value); setError(''); }} placeholder="Change the phone number, move the logo to the top right." />
+              <label className="check-row">
+                <input type="checkbox" checked={newRequest} onChange={(e) => setNewRequest(e.target.checked)} />
+                <span><b>New request from the client</b><span className="caption">Something new, not a fix of {designer}’s work. This round won’t lower {designer}’s rating.</span></span>
+              </label>
               {error && <p className="field-error" role="alert">{error}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <button type="button" className="bc-btn bc-btn--secondary" style={{ flex: '1 1 140px' }} onClick={sendBack} disabled={busy}>Client wants changes</button>

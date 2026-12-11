@@ -4,7 +4,7 @@ import type { FileDTO } from '@cycle360/shared';
 import { Link } from 'react-router-dom';
 import { Icon, Star } from '../components/Icon';
 import { JobBadge, PageHead, Seg, Tile, useToast } from '../components/ui';
-import { STATS } from '../data/mock';
+import { fmtHours, fmtMin, usePersonStats } from '../lib/stats';
 import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
@@ -32,8 +32,10 @@ export function DesignerHome() {
   const correction = open.find((j) => j.stage === 'changes');
   const working = correction ?? open.find((j) => j.stage === 'in_progress') ?? open.find((j) => j.stage === 'assigned');
   const nextDue = open.filter((j) => j.dueToday && j.stage !== 'changes').sort((a, b) => a.dto.dueAt.localeCompare(b.dto.dueAt))[0];
-  const stats = STATS.team.find((t) => t.name === user.name) ?? { delivered: done.length, avg: '—', firstTime: 0, rating: 0, week: [0, 0, 0, 0, 0, 0] };
-  const maxWeek = Math.max(1, ...stats.week);
+  const { data: stats } = usePersonStats('me');
+  const hoursWeek = stats?.week ?? [];
+  const maxWeek = Math.max(60, ...hoursWeek.map((d) => d.min));
+  const rating = stats?.rating.rating ?? null;
 
   useEffect(() => {
     if (!running) return;
@@ -94,18 +96,19 @@ export function DesignerHome() {
           )}
           <div className="panel bc-glass">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 }}>
-              <div><div className="lbl">My week · sample</div><h2 className="h2 h2--sm" style={{ marginTop: 4 }}>{stats.rating >= 4.5 ? 'You’re on a roll' : 'Your week so far'}</h2></div>
-              {stats.rating > 0 && <span className="star" style={{ font: '600 20px var(--font-display)' }}><Star size={18} />{stats.rating.toFixed(1)}</span>}
+              <div><div className="lbl">My stats · <Link to="/my-stats">details</Link></div><h2 className="h2 h2--sm" style={{ marginTop: 4 }}>{rating != null && rating >= 4.5 ? 'You’re on a roll' : 'Your week so far'}</h2></div>
+              {rating != null && <span className="star" style={{ font: '600 20px var(--font-display)' }} title="Your rating, last 90 days"><Star size={18} />{rating.toFixed(1)}</span>}
             </div>
             <div className="mini-stats">
-              <div className="mini-stat"><div className="lbl">Delivered</div><div className="num">{stats.delivered}</div></div>
-              <div className="mini-stat"><div className="lbl">Avg. time</div><div className="num">{stats.avg.replace(' ', '')}</div></div>
-              <div className="mini-stat"><div className="lbl">First-time</div><div className="num">{stats.firstTime}%</div></div>
+              <div className="mini-stat"><div className="lbl">Delivered · month</div><div className="num">{stats?.deliveredMonth ?? '—'}</div></div>
+              <div className="mini-stat"><div className="lbl">Avg. time</div><div className="num">{fmtMin(stats?.avgTurnMin).replace(' ', '')}</div></div>
+              <div className="mini-stat"><div className="lbl">First-time</div><div className="num">{stats?.rating.jobs ? `${stats.rating.firstTime}%` : '—'}</div></div>
             </div>
-            <div className="week-bars" role="img" aria-label={`Delivered Monday to Saturday: ${stats.week.join(', ')}`}>
-              {stats.week.map((n, i) => <span key={i} className={n === maxWeek ? 'hot' : ''} style={{ height: `${Math.max(8, (n / maxWeek) * 100)}%` }} />)}
+            <div className="week-bars" role="img" aria-label={`Hours logged Monday to Saturday: ${hoursWeek.map((d) => (d.min / 60).toFixed(1)).join(', ')}`}>
+              {hoursWeek.map((d) => <span key={d.label} className={d.min === maxWeek && d.min > 0 ? 'hot' : ''} style={{ height: `${Math.max(6, (d.min / maxWeek) * 100)}%` }} />)}
             </div>
             <div className="week-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div className="caption" style={{ marginTop: 8 }}>Hours logged this week: {fmtHours(hoursWeek.reduce((a, d) => a + d.min, 0))}</div>
           </div>
           <div className="panel bc-glass">
             <div className="lbl" style={{ marginBottom: 12 }}>Shift · today</div>
