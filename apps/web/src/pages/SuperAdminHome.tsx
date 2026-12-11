@@ -8,8 +8,8 @@ import { STATS } from '../data/mock';
 import { useJobs } from '../lib/store';
 import { isOpen, todayLabel } from '../lib/present';
 
-const RING = 'conic-gradient(#ff2d87,#ef4046,#ffb020,#ff2d87)';
-const CLIENT_BARS = ['linear-gradient(90deg,#ff2d87,#ef4046)', 'linear-gradient(90deg,#ef4046,#ffb020)', 'linear-gradient(90deg,#5b84ff,#2f4bff)', 'linear-gradient(90deg,#2ee0d0,#0b8f86)', 'linear-gradient(90deg,#ffc24d,#e0761a)'];
+const RING = 'conic-gradient(#f6e2a4,#d9b45a,#9a7424,#f6e2a4)';
+const CLIENT_BARS = ['linear-gradient(90deg,#f6e2a4,#9a7424)', 'linear-gradient(90deg,#7d9bc9,#4a6fa5)', 'linear-gradient(90deg,#5b84ff,#2f4bff)', 'linear-gradient(90deg,#2ee0d0,#0b8f86)', 'linear-gradient(90deg,#ffc24d,#e0761a)'];
 
 export function SuperAdminHome() {
   const { jobs } = useJobs();
@@ -60,7 +60,7 @@ export function SuperAdminHome() {
           <div className="lbl">Avg. turnaround</div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}><span className="num">{STATS.avgTurnaround}</span><span style={{ marginBottom: 6 }}><Badge tone="approved">{STATS.turnaroundDelta}</Badge></span></div>
           <svg viewBox="0 0 200 40" width="100%" height="40" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="sp2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ff2d87" stopOpacity=".35" /><stop offset="1" stopColor="#ff2d87" stopOpacity="0" /></linearGradient></defs>
+            <defs><linearGradient id="sp2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#d9b45a" stopOpacity=".35" /><stop offset="1" stopColor="#d9b45a" stopOpacity="0" /></linearGradient></defs>
             <path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28 L200 40 L0 40Z" fill="url(#sp2)" />
             <path d="M0 10 L33 14 L66 12 L100 20 L133 18 L166 26 L200 28" fill="none" stroke="#ef4046" strokeWidth="2.5" strokeLinejoin="round" />
           </svg>

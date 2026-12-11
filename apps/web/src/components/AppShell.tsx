@@ -20,25 +20,25 @@ export function Blobs() {
   );
 }
 
-type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean; short?: string };
+type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean; short?: string; group: string };
 
 const STAFF_NAV: NavDef[] = [
-  { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/jobs', label: 'Jobs', icon: 'jobs' },
-  { to: '/approvals', label: 'Approvals', icon: 'approvals', count: true },
-  { to: '/team', label: 'Team', icon: 'team' },
-  { to: '/clients', label: 'Clients', icon: 'clients' },
-  { to: '/stats', label: 'Stats', icon: 'stats' },
-  { to: '/reports', label: 'Reports', icon: 'reports' },
+  { to: '/', label: 'Home', icon: 'home', end: true, group: 'Workspace' },
+  { to: '/jobs', label: 'Jobs', icon: 'jobs', group: 'Workspace' },
+  { to: '/approvals', label: 'Approvals', icon: 'approvals', count: true, group: 'Review' },
+  { to: '/team', label: 'Team', icon: 'team', group: 'Studio' },
+  { to: '/clients', label: 'Clients', icon: 'clients', group: 'Studio' },
+  { to: '/stats', label: 'Stats', icon: 'stats', group: 'Insights' },
+  { to: '/reports', label: 'Reports', icon: 'reports', group: 'Insights' },
 ];
 
 const MEMBER_NAV: NavDef[] = [
-  { to: '/', label: 'My work', icon: 'home', end: true, short: 'Today' },
-  { to: '/jobs', label: 'My jobs', icon: 'jobs', short: 'Jobs' },
-  { to: '/upload', label: 'Upload', icon: 'upload' },
-  { to: '/time', label: 'Time log', icon: 'clock', short: 'Time' },
-  { to: '/my-stats', label: 'My stats', icon: 'stats', short: 'Stats' },
-  { to: '/reports', label: 'Reports', icon: 'reports' },
+  { to: '/', label: 'My work', icon: 'home', end: true, short: 'Today', group: 'Workspace' },
+  { to: '/jobs', label: 'My jobs', icon: 'jobs', short: 'Jobs', group: 'Workspace' },
+  { to: '/upload', label: 'Upload', icon: 'upload', group: 'Workspace' },
+  { to: '/time', label: 'Time log', icon: 'clock', short: 'Time', group: 'Workspace' },
+  { to: '/my-stats', label: 'My stats', icon: 'stats', short: 'Stats', group: 'Insights' },
+  { to: '/reports', label: 'Reports', icon: 'reports', group: 'Insights' },
 ];
 
 export function useApprovalCount(role: Role) {
@@ -98,7 +98,7 @@ function ProfileMenu() {
 
 function TopBar() {
   const user = useUser();
-  const { theme } = useSession();
+  const { theme, toggleTheme } = useSession();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState(() => studioStatus());
@@ -120,7 +120,8 @@ function TopBar() {
       <span className={`studio-chip bc-glass${status.open ? ' open' : ''}`} title="Studio hours: Mon – Sat, 10 AM – 8 PM">
         <span className="studio-chip__dot" aria-hidden="true" />{status.text}
       </span>
-      <button type="button" className="bc-btn bc-btn--secondary icon-btn" aria-label="Notifications (coming in Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
+      <button type="button" className="icon-btn top-ib top-ib--theme" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+      <button type="button" className="icon-btn top-ib" aria-label="Notifications (coming in Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
       <ProfileMenu />
     </div>
   );
@@ -164,6 +165,19 @@ function TabBar({ nav, count }: { nav: NavDef[]; count: number }) {
   );
 }
 
+function SideStatus() {
+  const [status, setStatus] = useState(() => studioStatus());
+  useEffect(() => { const t = window.setInterval(() => setStatus(studioStatus()), 60_000); return () => window.clearInterval(t); }, []);
+  const [head, tail] = status.text.split(' · ');
+  return (
+    <div className={`side__status${status.open ? ' open' : ''}`} title="Studio hours: Mon – Sat, 10 AM – 8 PM">
+      <span className="side__ring" aria-hidden="true" />
+      <b><i aria-hidden="true" />{head}</b>
+      <small>{tail}</small>
+    </div>
+  );
+}
+
 export function AppShell() {
   const user = useUser();
   const { theme } = useSession();
@@ -175,17 +189,25 @@ export function AppShell() {
     <div className="liquid">
       <Blobs />
       <div className="shell">
-        <nav aria-label="Main" className="side bc-glass">
-          <img className="side__logo" src={theme === 'dark' ? logoDark : logoLight} alt="360 BC The Brand Club" />
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-              <Icon name={n.icon} />
-              {n.label}
-              {n.count && count > 0 && <span className="nav-count" aria-label={`${count} waiting`}>{count}</span>}
-            </NavLink>
+        <nav aria-label="Main" className="side">
+          <div className="side__head">
+            <img className="side__logo" src={theme === 'dark' ? logoDark : logoLight} alt="360 BC The Brand Club" />
+            <span className="side__app">Cycle<b>360</b></span>
+          </div>
+          {[...new Set(nav.map((n) => n.group))].map((g) => (
+            <div key={g} className="side__group">
+              <div className="side__label">{g}</div>
+              {nav.filter((n) => n.group === g).map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+                  <Icon name={n.icon} />
+                  <span>{n.label}</span>
+                  {n.count && count > 0 && <span className="nav-count" aria-label={`${count} waiting`}>{count}</span>}
+                </NavLink>
+              ))}
+            </div>
           ))}
           <span className="side__spacer" />
-          <span className="side__brand" aria-hidden="true">Cycle<b>360</b></span>
+          <SideStatus />
         </nav>
         <div className="main-col">
           <TopBar />

@@ -126,10 +126,10 @@ export function AdminHome() {
               const hot = t.n >= 6;
               return (
                 <div className="load-row" key={t.name}>
-                  <Avatar name={t.name} ring={hot ? 'conic-gradient(#ffb020,#ef4046,#ffb020)' : 'conic-gradient(#ff2d87,#ef4046,#ff2d87)'} />
+                  <Avatar name={t.name} ring={hot ? 'conic-gradient(#f6e2a4,#9a7424,#f6e2a4)' : 'conic-gradient(#4a6fa5,#1d2a44,#4a6fa5)'} />
                   <div className="load-row__body">
                     <div className="load-row__top"><span>{t.name}</span><b>{t.n}</b></div>
-                    <div className="bar bar--thin"><span style={{ width: `${Math.round((t.n / maxLoad) * 100)}%`, background: hot ? 'linear-gradient(90deg,#ffb020,#ef4046)' : 'linear-gradient(90deg,#ff2d87,#ef4046)' }} /></div>
+                    <div className="bar bar--thin"><span style={{ width: `${Math.round((t.n / maxLoad) * 100)}%`, background: hot ? 'linear-gradient(90deg,#f6e2a4,#d9b45a,#9a7424)' : 'linear-gradient(90deg,#7d9bc9,#4a6fa5)' }} /></div>
                   </div>
                 </div>
               );

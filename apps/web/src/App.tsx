@@ -13,6 +13,8 @@ import { ComingSoon } from './pages/ComingSoon';
 import { DesignerHome } from './pages/DesignerHome';
 import { JobBoard } from './pages/JobBoard';
 import { Login } from './pages/Login';
+import { Phase4Samples } from './pages/Phase4Samples';
+import { PremiumSamples } from './pages/PremiumSamples';
 import { SuperAdminHome } from './pages/SuperAdminHome';
 import { Team } from './pages/Team';
 
@@ -56,6 +58,7 @@ export default function App() {
         <JobsProvider>
           <BrowserRouter>
             <Routes>
+              {import.meta.env.DEV && <Route path="/samples/premium" element={<PremiumSamples />} />}
               <Route path="/login" element={<Login />} />
               <Route element={<RequireAuth><AppShell /></RequireAuth>}>
                 <Route index element={<Home />} />
@@ -64,6 +67,7 @@ export default function App() {
                 <Route path="approvals/:id" element={<ApprovalDetail />} />
                 <Route path="team" element={<Only roles={STAFF}><Team /></Only>} />
                 <Route path="account" element={<Account />} />
+                {import.meta.env.DEV && <Route path="samples/phase4" element={<Phase4Samples />} />}
                 <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 4" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
                 <Route path="stats" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Statistics" text="Day, week, month and year views of delivered, ongoing, pending and cancelled jobs, calculated from real data." /></Only>} />
                 <Route path="reports" element={<ReportsSoon />} />
