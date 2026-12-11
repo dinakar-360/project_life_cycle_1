@@ -8,6 +8,7 @@ import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
 import { chainStep, decisionFor, isStaff, nasPath, STAGE, type FileDTO, type Tone } from '@cycle360/shared';
 import { fileUrl, previewUrl } from '../lib/api';
+import { openInNas } from '../lib/desktop';
 
 const DOT: Record<Tone, string> = {
   progress: '#2f5bff', review: '#f59e0b', changes: '#f24f35', approved: '#16a34a', client: '#0d9488', neutral: '#8a8a94',
@@ -106,10 +107,8 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
           {file
             ? <a className="bc-btn bc-btn--secondary bc-btn--round" href={fileUrl(file.id)} download><Icon name="download" size={16} />Download</a>
             : <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" disabled title="No files in this version"><Icon name="download" size={16} />Download</button>}
-          <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" disabled={!folder} onClick={async () => {
-            try { await navigator.clipboard.writeText(folder.replace(/^NAS \/ /, '').split(' / ').join('\\')); toast('Folder path copied. Paste it in File Explorer after the NAS share.'); }
-            catch { toast(folder); }
-          }}><Icon name="folder" size={16} />Open in NAS</button>
+          <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" disabled={!folder} onClick={() => void openInNas(job.dto.folder, toast)}>
+            <Icon name="folder" size={16} />Open in NAS</button>
         </>}
       />
       {pos > 0 && staff && (job.stage === 'admin_review' || job.stage === 'superadmin_review') && (

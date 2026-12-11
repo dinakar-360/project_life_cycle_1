@@ -15,6 +15,7 @@ import { DesignerHome } from './pages/DesignerHome';
 import { JobBoard } from './pages/JobBoard';
 import { Login } from './pages/Login';
 import { PremiumSamples } from './pages/PremiumSamples';
+import { System } from './pages/System';
 import { Reports } from './pages/Reports';
 import { ReportDetail } from './pages/ReportDetail';
 import { SuperAdminHome } from './pages/SuperAdminHome';
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="stats/people/:id" element={<Only roles={STAFF}><PersonStats /></Only>} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="reports/:id" element={<ReportDetail />} />
+                <Route path="system" element={<Only roles={['super_admin']}><System /></Only>} />
                 <Route path="upload" element={<Only roles={MEMBERS}><Navigate to="/#upload" replace /></Only>} />
                 <Route path="time" element={<Only roles={MEMBERS}><TimeLog /></Only>} />
                 <Route path="my-stats" element={<Only roles={MEMBERS}><PersonStats /></Only>} />

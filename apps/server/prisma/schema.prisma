@@ -442,3 +442,14 @@ model PerformanceSnapshot {
   @@unique([userId, weekStart])
   @@map("performance_snapshots")
 }
+
+/// Latest result of each server health check (Phase 7). One row per kind.
+model SystemCheck {
+  kind         String    @id
+  ok           Boolean
+  detail       String
+  checkedAt    DateTime  @default(now())
+  failingSince DateTime?
+
+  @@map("system_checks")
+}

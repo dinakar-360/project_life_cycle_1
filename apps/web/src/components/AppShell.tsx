@@ -11,6 +11,7 @@ import { useJobs } from '../lib/store';
 import { Bell, LiveChip } from './Bell';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './ui';
+import { DesktopUpdate } from './DesktopUpdate';
 
 export function Blobs() {
   return (
@@ -21,7 +22,7 @@ export function Blobs() {
   );
 }
 
-type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean; short?: string; group: string };
+type NavDef = { to: string; label: string; icon: IconName; end?: boolean; count?: boolean; short?: string; group: string; roles?: Role[] };
 
 const STAFF_NAV: NavDef[] = [
   { to: '/', label: 'Home', icon: 'home', end: true, group: 'Workspace' },
@@ -31,6 +32,7 @@ const STAFF_NAV: NavDef[] = [
   { to: '/clients', label: 'Clients', icon: 'clients', group: 'Studio' },
   { to: '/stats', label: 'Stats', icon: 'stats', group: 'Insights' },
   { to: '/reports', label: 'Reports', icon: 'reports', group: 'Insights' },
+  { to: '/system', label: 'System', icon: 'server', group: 'Insights', roles: ['super_admin'] },
 ];
 
 const MEMBER_NAV: NavDef[] = [
@@ -184,7 +186,7 @@ export function AppShell() {
   const user = useUser();
   const { theme } = useSession();
   const count = useApprovalCount(user.role);
-  const nav = isStaff(user.role) ? STAFF_NAV : MEMBER_NAV;
+  const nav = (isStaff(user.role) ? STAFF_NAV : MEMBER_NAV).filter((n) => !n.roles || n.roles.includes(user.role));
   const { pathname } = useLocation();
 
   return (
@@ -214,6 +216,7 @@ export function AppShell() {
         <div className="main-col">
           <TopBar />
           <main className="main" key={pathname}>
+            <DesktopUpdate />
             <Outlet />
           </main>
         </div>

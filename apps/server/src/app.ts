@@ -20,6 +20,8 @@ import { timeRoutes } from './routes/time.ts';
 import { statsRoutes } from './routes/stats.ts';
 import { clientRoutes } from './routes/clients.ts';
 import { reportRoutes } from './routes/reports.ts';
+import { systemRoutes } from './routes/system.ts';
+import { APP_VERSION, SystemChecks } from './system.ts';
 import { Scheduler } from './scheduler.ts';
 import type { Services } from './services.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -47,7 +49,8 @@ export async function buildApp(config: Config, db: Db) {
     previews: new Previews(db, nas, hub, app.log),
     maxUploadBytes: config.UPLOAD_MAX_MB * 1024 * 1024,
   };
-  const scheduler = new Scheduler(services, app.log);
+  const checks = new SystemChecks(services, config);
+  const scheduler = new Scheduler(services, app.log, checks);
   app.decorate('services', services);
   app.decorate('scheduler', scheduler);
   app.addHook('onClose', async () => { scheduler.stop(); hub.close(); await services.previews.idle(); });
@@ -76,7 +79,7 @@ export async function buildApp(config: Config, db: Db) {
     api.get('/health', async (_req, reply) => {
       try {
         await db.$queryRaw`SELECT 1`;
-        return { ok: true, db: 'up' };
+        return { ok: true, db: 'up', version: APP_VERSION };
       } catch {
         return reply.status(503).send({ ok: false, db: 'down' });
       }
@@ -90,14 +93,22 @@ export async function buildApp(config: Config, db: Db) {
     statsRoutes(api, services);
     clientRoutes(api, services);
     reportRoutes(api, services);
+    systemRoutes(api, services, checks, config);
   }, { prefix: '/api/v1' });
+
+  // Desktop installers and their update files (latest.yml). No sign-in: the updater fetches them
+  // before anyone signs in, and the server is only reachable inside the office or over the VPN.
+  const downloads = config.DOWNLOADS_DIR ? resolve(config.DOWNLOADS_DIR) : null;
+  if (downloads && existsSync(downloads)) {
+    await app.register(fastifyStatic, { root: downloads, prefix: '/downloads/', decorateReply: false, index: false, list: false, dotfiles: 'deny' });
+  }
 
   // Production: serve the built web app, with every non-API path falling back to index.html.
   const dist = config.WEB_DIST ? resolve(config.WEB_DIST) : null;
   if (dist && existsSync(dist)) {
     await app.register(fastifyStatic, { root: dist, wildcard: false });
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === 'GET' && !req.url.startsWith('/api/')) return reply.sendFile('index.html');
+      if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/downloads/')) return reply.sendFile('index.html');
       return reply.status(404).send({ error: 'not_found', message: 'Not found.' });
     });
   } else {

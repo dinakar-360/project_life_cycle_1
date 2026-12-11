@@ -1,0 +1,29 @@
+{
+  "name": "cycle360-desktop",
+  "productName": "Cycle 360",
+  "version": "1.0.0",
+  "description": "Cycle 360 desktop app for 360 BC (Windows and Mac)",
+  "author": "360 BC The Brand Club",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "start": "npm run build && electron .",
+    "icons": "node scripts/icons.mjs",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.0"
+  },
+  "allowScripts": {
+    "electron@45.7.0": true
+  }
+}

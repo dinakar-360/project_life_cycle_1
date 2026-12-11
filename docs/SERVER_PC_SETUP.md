@@ -97,15 +97,54 @@ The browser will warn about the certificate the first time, because Caddy makes 
 
 Cycle 360 is then reachable from home at the same address, and is never exposed to the open internet.
 
+## 8. Desktop app (Windows and Mac)
+
+1. Build the installers (see `desktop/README.md`): on a Windows PC `npm run dist:win` in `desktop/`, and on a Mac `npm run dist:mac`. Or run GitHub → Actions → **Desktop installers** and download both results.
+2. Copy everything from `desktop/release/` (the `.exe`, `.dmg`, `.zip`, `.blockmap` and `latest*.yml` files) into `downloads/` on the server PC.
+3. Super Admin → **System** now shows the two download buttons and the **server security code**.
+4. On each PC: install, open Cycle 360, type the server address, and check the security code shown matches the System page before pressing **Trust and continue**.
+5. In the app's **Settings** (tray menu), choose the NAS Jobs folder on that PC (e.g. `Z:\Jobs` or `/Volumes/Studio/Jobs`) so **Open in NAS** works.
+
+The installers are not signed yet: Windows shows "Windows protected your PC" → **More info → Run anyway** once; on a Mac, open it once from **System Settings → Privacy & Security → Open Anyway**.
+
+Updates: put a newer version's files in `downloads/`. Windows apps download it within an hour and show **Restart now**; Mac apps show **Download** for the new `.dmg` (unsigned Mac apps cannot replace themselves).
+
+## 9. Health, backups and the restore test
+
+- The app checks the database, NAS, server disk, last night's backup and the weekly restore test every 5 minutes. **System** (Super Admin) shows the results; when one starts failing, Super Admins get a bell notification and a desktop pop-up, and another when it is OK again.
+- If the whole app is down, nothing inside it can send an alert: Docker restarts it automatically, and the desktop app shows "Can't reach the studio server".
+- Restore test: Sundays at 2 AM the backup container restores the newest dump into a throwaway database and counts the rows. Run it by hand any time: `docker compose exec backup sh /restore-test.sh`.
+- Backups are only on the NAS for now (no off-site copy). The System page keeps reminding you.
+
+## 10. Test copy and updating
+
+A second copy runs beside the real one with its own database and a test NAS folder, at `https://SITE_ADDRESS:8443`:
+
+```sh
+cp .env .env.staging          # then change DB_PASSWORD and set NAS_PATH=/mnt/nas/Jobs-test
+mkdir -p backups-test /mnt/nas/Jobs-test && touch /mnt/nas/Jobs-test/.cycle360-nas
+docker compose -p cycle360-test --env-file .env.staging -f docker-compose.yml -f deploy/staging.yml --profile full up -d --build
+```
+
+Update the test copy first, try it, then the real one:
+
+```sh
+sh deploy/update.sh --staging
+sh deploy/update.sh
+```
+
+The script backs up the database, keeps the running version, pulls and starts the new one, and waits for it to report healthy. If it doesn't, it starts the previous version again and prints the command to restore the database backup it took.
+
 ## Everyday care
 
 | Task | Command |
 |---|---|
-| Update to the latest version | `git pull && docker compose --profile full up -d --build` |
+| Update to the latest version | `sh deploy/update.sh` (test copy first: `--staging`; section 10) |
 | See what's running | `docker compose ps` |
 | Read the app log | `docker compose logs --tail 100 app` |
 | Restart | `docker compose restart app` |
-| Backups | Nightly at 11:30 PM into `backups/`, kept 30 days |
+| Backups | Nightly at 11:30 PM into `backups/`, kept 30 days; restore test Sundays 2 AM |
+| Health | Super Admin → **System** |
 | Check the NAS is reachable | `docker compose exec app ls /nas` (should list the year folders) |
 
 If the NAS drops off the network, uploads fail with a clear message and nothing is lost; run `sudo mount -a` and then `docker compose restart app`. Previews for files uploaded while the app was down are made again on start.
@@ -118,4 +157,4 @@ docker compose exec -T db pg_restore -U cycle360 -d cycle360 --clean --if-exists
 docker compose start app
 ```
 
-Test a restore once a month on a spare PC: a backup is only good if it restores.
+The weekly restore test (section 9) proves the dumps restore. Once in a while, also try a full restore on a spare PC.

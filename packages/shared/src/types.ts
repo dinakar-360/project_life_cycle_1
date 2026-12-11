@@ -161,3 +161,17 @@ export interface ReportCardDTO {
   client: ReportClientDTO; author: { id: string; name: string }; month: string; monthLabel: string; creatives: number;
   report: { id: string; stage: ReportStage; round: number; updatedAt: string; sentAt: string | null } | null;
 }
+
+// ---------- Phase 7: system health ----------
+export type SystemCheckKind = 'database' | 'nas' | 'server_disk' | 'backup' | 'restore_test';
+export interface SystemCheckDTO { kind: SystemCheckKind; label: string; ok: boolean; detail: string; checkedAt: string; failingSince: string | null }
+export interface InstallerDTO { platform: 'windows' | 'mac'; file: string; version: string; url: string }
+export interface SystemDTO {
+  version: string; startedAt: string;
+  checks: SystemCheckDTO[];
+  lastBackupAt: string | null; nasFreeBytes: number | null; nasTotalBytes: number | null;
+  /** Grouped SHA-256 of the HTTPS root certificate the desktop app trusts, e.g. "4F:A2:…" (null when not set). */
+  certFingerprint: string | null;
+  installers: InstallerDTO[];
+  offsiteBackup: boolean;
+}

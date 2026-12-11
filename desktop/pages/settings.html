@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Settings · Cycle 360</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+  <h1>Settings</h1>
+  <section class="card">
+    <h2>NAS on this computer</h2>
+    <p class="small muted" id="nashelp"></p>
+    <code id="nas">Not set</code>
+    <div class="row"><button id="choose" class="primary" type="button">Choose folder…</button></div>
+    <p id="nasstatus" class="small"></p>
+  </section>
+  <section class="card">
+    <label class="switch"><input id="login" type="checkbox"> Start Cycle 360 when I sign in to this computer</label>
+  </section>
+  <section class="card">
+    <h2>Studio server</h2>
+    <code id="server"></code>
+    <p class="small muted">Security code: <span id="fp"></span></p>
+    <div class="row"><button id="change" type="button">Change server…</button></div>
+  </section>
+  <p class="small muted">Cycle 360 desktop <span id="ver"></span></p>
+</main><script src="settings.js"></script></body></html>

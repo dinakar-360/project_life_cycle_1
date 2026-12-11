@@ -7,6 +7,7 @@ import { useToast } from '../components/ui';
 import { api, ApiFailure } from './api';
 import { useSession } from './session';
 import { useJobs } from './store';
+import { desktop, notificationLink } from './desktop';
 
 type LiveStatus = 'connecting' | 'live' | 'reconnecting';
 type Popups = 'unsupported' | 'default' | 'granted' | 'denied';
@@ -80,7 +81,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setUnread((u) => u + 1);
       if (document.hidden && popupState() === 'granted') {
         const pop = new Notification(n.title, { body: n.body, tag: n.id, icon: '/favicon.svg' });
-        pop.onclick = () => { window.focus(); if (n.jobId) handlers.current.navigate(`/approvals/${n.jobId}`); pop.close(); };
+        pop.onclick = () => { const d = desktop(); if (d) d.focus(); else window.focus(); const to = notificationLink(n); if (to) handlers.current.navigate(to); pop.close(); };
       }
     });
     return () => { es.close(); window.clearTimeout(flush); setStatus('connecting'); };
@@ -108,6 +109,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     try { await api.post('/time/stop'); setRunning(null); setTimerVersion((v) => v + 1); return true; }
     catch (e) { toast(e instanceof ApiFailure ? e.message : 'The timer didn’t stop. Try again.', 'error'); return false; }
   }, [toast]);
+
+  useEffect(() => { desktop()?.setUnread(unread); }, [unread]);
 
   const value = useMemo(() => ({ status, notifications, unread, markRead, popups, enablePopups, running, timerVersion, startTimer, stopTimer }),
     [status, notifications, unread, markRead, popups, enablePopups, running, timerVersion, startTimer, stopTimer]);

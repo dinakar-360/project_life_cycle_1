@@ -1,0 +1,5 @@
+# Backup container schedule (server PC time, Asia/Kolkata).
+# Nightly 11:30 PM: compressed database dump; dumps older than 30 days are removed.
+30 23 * * * pg_dump -h db -U cycle360 -Fc cycle360 > /backups/cycle360-$(date +\%F).dump && find /backups -name "cycle360-*.dump" -mtime +30 -delete
+# Sundays 2 AM: restore last night's dump into a throwaway database and record the result.
+0 2 * * 0 sh /restore-test.sh

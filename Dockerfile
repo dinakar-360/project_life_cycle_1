@@ -26,6 +26,8 @@ RUN cd /app && npm ci --omit=dev -w @cycle360/server --include-workspace-root=fa
 COPY --from=build /app/apps/server/dist ./dist
 COPY --from=build /app/apps/server/prisma ./prisma
 COPY --from=build /app/apps/server/prisma.config.ts ./
+# Report PDF fonts (Noto Sans Tamil: English + Tamil)
+COPY --from=build /app/apps/server/assets ./assets
 COPY --from=build /app/apps/web/dist /app/web
 USER node
 EXPOSE 3000

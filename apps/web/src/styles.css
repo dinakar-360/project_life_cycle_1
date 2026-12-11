@@ -539,3 +539,18 @@ button.p5-tr { cursor: pointer; } button.p5-tr:hover { background: var(--track);
 .p6-summary { margin: 0; font-style: italic; color: var(--ink-muted); }
 .p6-changes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; box-shadow: inset 3px 0 0 #e0773a; }
 .p6-hist { display: flex; gap: 10px; align-items: flex-start; }
+
+/* Phase 7: System page */
+.sys-warn { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(208, 138, 44, .6); color: #d08a2c; }
+.sys-warn span { color: var(--ink); }
+.sys-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); }
+.sys-tile { padding: 16px 18px; border-radius: 18px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden; }
+.sys-tile::after { content: ''; position: absolute; right: -24px; top: -24px; width: 72px; height: 72px; border-radius: 50%; border: 10px solid rgba(var(--gold-rgb, 217, 180, 90), .16); }
+.sys-tile strong { font: 600 22px var(--font-display); }
+.sys-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.sys-dot.ok { background: #2e9d6a; box-shadow: 0 0 0 4px rgba(46, 157, 106, .15); }
+.sys-dot.bad { background: #e0563b; box-shadow: 0 0 0 4px rgba(224, 86, 59, .18); }
+.sys-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.sys-fp { font-size: 12px; word-break: break-all; }
+.update-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(var(--gold-rgb, 217, 180, 90), .5); color: var(--accent-text); }
+.update-bar > span { flex: 1; min-width: 200px; color: var(--ink); }

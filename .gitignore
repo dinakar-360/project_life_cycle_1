@@ -12,3 +12,11 @@ Thumbs.db
 
 # Development NAS folder
 nas-dev/
+
+# Server PC data (Phase 7): database dumps, the test copy's dumps, desktop installers
+backups/*
+!backups/.gitkeep
+backups-test/
+downloads/*
+!downloads/.gitkeep
+.env.staging

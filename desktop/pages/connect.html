@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Connect · Cycle 360</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+  <div class="mark">360</div>
+  <h1>Connect to your studio</h1>
+  <p class="muted">Type the address of the Cycle 360 server. Ask your Admin if you don't know it.</p>
+  <form id="f" class="card">
+    <label>Server address<input id="addr" type="text" placeholder="cycle360.local" autocomplete="off" spellcheck="false" required></label>
+    <button id="go" class="primary" type="submit">Connect</button>
+    <p id="err" class="err small" role="alert" hidden></p>
+  </form>
+  <div id="trust" class="card gold" hidden>
+    <h2>Is this your studio's server?</h2>
+    <p class="small muted">First time connecting. Check this code matches the one on the Cycle 360 System page (your Super Admin can see it), then trust it. You won't be asked again.</p>
+    <code id="fp"></code>
+    <div class="row"><button id="yes" class="primary" type="button">Trust and continue</button><button id="no" type="button">Cancel</button></div>
+  </div>
+</main><script src="connect.js"></script></body></html>

@@ -1,5 +1,5 @@
 import {
-  actionInput, addWorkingHours, cancelInput, canView, changesInput, clientReplyInput, createJobInput, decide, folderSafe,
+  actionInput, OPEN_STAGES, addWorkingHours, cancelInput, canView, changesInput, clientReplyInput, createJobInput, decide, folderSafe,
   isStaff, jobQuery, reviewInput, submitInput, updateJobInput, DEFAULT_HOURS,
   type Action, type FileDTO, type JobDTO, type Overrides, type Role, type Stage, type Tone,
 } from '@cycle360/shared';
@@ -94,7 +94,20 @@ export function jobRoutes(app: FastifyInstance, s: Services) {
     if (q.stage) where.stage = { in: q.stage.split(',') as Stage[] };
     if (q.client) where.clientId = q.client;
     if (q.q) where.OR = [{ title: { contains: q.q, mode: 'insensitive' } }, { client: { name: { contains: q.q, mode: 'insensitive' } } }];
-    const jobs = await db.job.findMany({ where, include: JOB_INCLUDE, orderBy: { dueAt: 'asc' }, take: 500 });
+    // Without a stage or search: every open job (never cut), plus up to 1500 jobs finished in the last
+    // 90 days. (Phase 7 speed check: with a year of work, a plain "first 500 by due date" list
+    // dropped the current jobs.)
+    if (!q.stage && !q.q) {
+      const [open, done] = await Promise.all([
+        db.job.findMany({ where: { ...where, stage: { in: OPEN_STAGES } }, include: JOB_INCLUDE }),
+        db.job.findMany({
+          where: { ...where, stage: { notIn: OPEN_STAGES }, updatedAt: { gte: new Date(Date.now() - 90 * 86_400_000) } },
+          include: JOB_INCLUDE, orderBy: { updatedAt: 'desc' }, take: 1500,
+        }),
+      ]);
+      return { jobs: [...open, ...done].sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime()).map(toJobDTO) };
+    }
+    const jobs = await db.job.findMany({ where, include: JOB_INCLUDE, orderBy: { dueAt: q.q ? 'desc' : 'asc' }, take: 500 });
     return { jobs: jobs.map(toJobDTO) };
   });
 

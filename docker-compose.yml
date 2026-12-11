@@ -39,9 +39,17 @@ services:
       TZ: Asia/Kolkata
       NAS_ROOT: /nas
       UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-2048}
+      # Phase 7: health checks read the backups, /downloads serves the desktop installers,
+      # and the System page shows the fingerprint of Caddy's root certificate.
+      BACKUP_DIR: /backups
+      DOWNLOADS_DIR: /downloads
+      CERT_ROOT_FILE: /caddy/pki/authorities/local/root.crt
     volumes:
       # The NAS share mounted on the server PC (docs/SERVER_PC_SETUP.md, step 3). Job folders live in its Jobs folder.
       - ${NAS_PATH:-./nas-dev}:/nas
+      - ./backups:/backups:ro
+      - ./downloads:/downloads:ro
+      - caddy-data:/caddy:ro
 
   caddy:
     image: caddy:2-alpine
@@ -67,10 +75,13 @@ services:
     environment:
       PGPASSWORD: ${DB_PASSWORD}
       TZ: Asia/Kolkata
-    # Nightly at 11:30 PM: compressed dump, keep 30 days. On the server PC ./backups links to the NAS (docs/SERVER_PC_SETUP.md).
-    entrypoint: ["/bin/sh", "-c", "echo '30 23 * * * pg_dump -h db -U cycle360 -Fc cycle360 > /backups/cycle360-$$(date +%F).dump && find /backups -name \"*.dump\" -mtime +30 -delete' | crontab - && crond -f -L /dev/stdout"]
+    # Schedule in deploy/backup.crontab: nightly dump at 11:30 PM (kept 30 days) and the Sunday 2 AM
+    # restore test (deploy/restore-test.sh). On the server PC ./backups links to the NAS (docs/SERVER_PC_SETUP.md).
+    entrypoint: ["/bin/sh", "-c", "crontab /etc/cycle360.crontab && crond -f -L /dev/stdout"]
     volumes:
       - ./backups:/backups
+      - ./deploy/backup.crontab:/etc/cycle360.crontab:ro
+      - ./deploy/restore-test.sh:/restore-test.sh:ro
 
 volumes:
   db-data:

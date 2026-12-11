@@ -18,6 +18,14 @@ const schema = z.object({
   UPLOAD_MAX_MB: z.coerce.number().int().positive().default(2048),
   /** Run the minute-by-minute jobs (timer auto-stop, deadline alerts, 10 AM summary). Off in tests. */
   SCHEDULER: z.enum(['on', 'off']).default('on'),
+  /** Folder with the nightly database dumps and restore-test.json (Phase 7). Unset: backup checks are skipped. */
+  BACKUP_DIR: z.string().optional(),
+  /** Folder with the desktop installers and their update files, served at /downloads. */
+  DOWNLOADS_DIR: z.string().optional(),
+  /** Caddy's root certificate (root.crt); its fingerprint is shown on the System page for the desktop app. */
+  CERT_ROOT_FILE: z.string().optional(),
+  /** Warn when a disk is fuller than this percentage. */
+  DISK_WARN_PCT: z.coerce.number().int().min(50).max(99).default(85),
 });
 
 export type Config = z.infer<typeof schema>;

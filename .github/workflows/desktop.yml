@@ -1,0 +1,40 @@
+# Builds the Cycle 360 desktop installers. Runs only when started by hand:
+# GitHub → Actions → "Desktop installers" → Run workflow. Download the "installers" artifact and copy
+# its files into the server PC's downloads/ folder (docs/SERVER_PC_SETUP.md, "Desktop app").
+name: Desktop installers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm run dist:win
+        if: runner.os == 'Windows'
+      - run: npm run dist:mac
+        if: runner.os == 'macOS'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false" # unsigned for now
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.blockmap
+            desktop/release/latest*.yml
+          if-no-files-found: error

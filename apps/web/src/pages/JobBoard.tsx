@@ -92,6 +92,7 @@ export function JobBoard() {
               { value: 'cancelled', label: `Cancelled · ${filtered.filter((j) => j.stage === 'cancelled').length}` },
             ]} />
           </div>
+          {(scope === 'done' || scope === 'cancelled') && <p className="small muted" style={{ margin: '0 0 8px' }}>Finished in the last 90 days. Older jobs stay in Stats and Reports.</p>}
           <div className="table-wrap">
             <table className="table table--pad table--cards">
               <thead><tr><th>Job</th><th>Assigned to</th><th>Stage</th><th>Round</th><th>Deadline</th></tr></thead>

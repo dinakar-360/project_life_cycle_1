@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLive } from '../lib/live';
 import { Icon, type IconName } from './Icon';
+import { notificationLink } from '../lib/desktop';
 
 const LOOK: Record<string, { icon: IconName; tone: string }> = {
   review: { icon: 'approvals', tone: 'review' },
@@ -13,6 +14,8 @@ const LOOK: Record<string, { icon: IconName; tone: string }> = {
   due_soon: { icon: 'clock', tone: 'review' },
   overdue: { icon: 'alert', tone: 'urgent' },
   daily_summary: { icon: 'stats', tone: 'neutral' },
+  'system.alert': { icon: 'alert', tone: 'urgent' },
+  'system.ok': { icon: 'check', tone: 'approved' },
 };
 
 function ago(iso: string) {
@@ -62,7 +65,7 @@ export function Bell() {
               const look = LOOK[n.type] ?? { icon: 'bell' as IconName, tone: 'neutral' };
               return (
                 <button type="button" key={n.id} className={`notif__row${n.readAt ? '' : ' unread'}`}
-                  onClick={() => { if (!n.readAt) void markRead([n.id]); setOpen(false); if (n.jobId) navigate(`/approvals/${n.jobId}`); else if (n.type.startsWith('report.')) navigate('/reports'); }}>
+                  onClick={() => { if (!n.readAt) void markRead([n.id]); setOpen(false); const to = notificationLink(n); if (to) navigate(to); }}>
                   <span className={`notif__icon tone-${look.tone}`}><Icon name={look.icon} size={16} /></span>
                   <span className="notif__text"><b>{n.title}</b>{n.body && <span className="small muted">{n.body}</span>}</span>
                   <span className="small muted notif__ago">{ago(n.createdAt)}</span>

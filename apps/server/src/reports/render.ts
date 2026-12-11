@@ -1,5 +1,7 @@
 // Makes the monthly client report as PDF (A4 portrait) and PPT (16:9), in the client's colours
 // (approved Phase 6 design). Pure functions: data in, file bytes out.
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import PDFDocument from 'pdfkit';
 import PptxGenJS from 'pptxgenjs';
 
@@ -37,6 +39,11 @@ function mix(a: string, b: string, t: number) {
 }
 /** The standard PDF fonts only know Latin text; anything else becomes "?" rather than breaking the file. */
 const latin = (s: string) => s.replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff‘’“”–—…•€]/g, '?');
+/** With Noto Sans Tamil (assets/fonts): English and Tamil print; other scripts still become "?". */
+const latinTamil = (s: string) => s.replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff‘’“”–—…•€₹\u0b80-\u0bff\u200c\u200d]/g, '?');
+const FONT_DIR = resolve('assets/fonts'); // the server's working folder (apps/server, or /app/apps/server in Docker)
+const NOTO = { R: join(FONT_DIR, 'NotoSansTamil_400Regular.ttf'), B: join(FONT_DIR, 'NotoSansTamil_700Bold.ttf') };
+const HAS_NOTO = existsSync(NOTO.R) && existsSync(NOTO.B);
 const mark = (name: string) => name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || '•';
 function countsByType(items: RenderItem[]) {
   const m = new Map<string, number>();
@@ -48,7 +55,10 @@ function countsByType(items: RenderItem[]) {
 
 export function renderPdf(d: RenderInput): Promise<Buffer> {
   const { b1, b2, ink, soft } = palette(d.client);
-  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: latin(`${d.client.name} · ${d.monthLabel}`), Author: STUDIO } });
+  const txt = HAS_NOTO ? latinTamil : latin;
+  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: txt(`${d.client.name} · ${d.monthLabel}`), Author: STUDIO } });
+  if (HAS_NOTO) { doc.registerFont('Body', NOTO.R); doc.registerFont('Body-Bold', NOTO.B); }
+  const F = HAS_NOTO ? { R: 'Body', B: 'Body-Bold', I: 'Body' } : { R: 'Helvetica', B: 'Helvetica-Bold', I: 'Helvetica-Oblique' };
   const W = doc.page.width, H = doc.page.height, M = 46;
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
@@ -61,23 +71,23 @@ export function renderPdf(d: RenderInput): Promise<Buffer> {
     doc.roundedRect(x, y, size, size, size * 0.22).fill(white ? '#ffffff' : b1);
     if (white && !onDark) doc.roundedRect(x, y, size, size, size * 0.22).lineWidth(0.8).strokeColor('#dcdce2').stroke();
     if (d.client.logo) doc.image(d.client.logo, x + size * 0.12, y + size * 0.12, { fit: [size * 0.76, size * 0.76], align: 'center', valign: 'center' });
-    else doc.fillColor(onDark ? b1 : '#ffffff').font('Helvetica-Bold').fontSize(size * 0.32).text(mark(d.client.name), x, y + size * 0.33, { width: size, align: 'center' });
+    else doc.fillColor(onDark ? b1 : '#ffffff').font(F.B).fontSize(size * 0.32).text(mark(d.client.name), x, y + size * 0.33, { width: size, align: 'center' });
   };
   const footer = (dark = false) => {
-    doc.font('Helvetica').fontSize(8).fillColor(dark ? '#9a9aa6' : '#8a8a94');
-    doc.text(latin(page === 1 ? STUDIO : `${d.client.name} · ${d.monthLabel}`), M, H - 30, { width: W / 2, lineBreak: false });
+    doc.font(F.R).fontSize(8).fillColor(dark ? '#9a9aa6' : '#8a8a94');
+    doc.text(txt(page === 1 ? STUDIO : `${d.client.name} · ${d.monthLabel}`), M, H - 30, { width: W / 2, lineBreak: false });
     doc.text(String(page), W - M - 40, H - 30, { width: 40, align: 'right', lineBreak: false });
   };
   const header = (label: string) => {
     logoBox(M, M - 6, 26, false);
-    doc.font('Helvetica-Bold').fontSize(10).fillColor('#4b4b55').text(latin(`${d.monthLabel} · ${label}`), M + 36, M + 2, { width: W - 2 * M - 36, align: 'right' });
+    doc.font(F.B).fontSize(10).fillColor('#4b4b55').text(txt(`${d.monthLabel} · ${label}`), M + 36, M + 2, { width: W - 2 * M - 36, align: 'right' });
     doc.moveTo(M, M + 30).lineTo(W - M, M + 30).lineWidth(2).strokeColor(b1).stroke();
   };
   const image = (img: Buffer | null, x: number, y: number, w: number, h: number, isVideo: boolean) => {
     doc.save().roundedRect(x, y, w, h, 6).clip();
     doc.rect(x, y, w, h).fill(soft);
     if (img) doc.image(img, x, y, { fit: [w, h], align: 'center', valign: 'center' });
-    else doc.font('Helvetica').fontSize(9).fillColor('#9a9aa6').text('No preview', x, y + h / 2 - 5, { width: w, align: 'center' });
+    else doc.font(F.R).fontSize(9).fillColor('#9a9aa6').text('No preview', x, y + h / 2 - 5, { width: w, align: 'center' });
     doc.restore();
     if (isVideo) {
       const r = Math.min(w, h) * 0.12, cx = x + w / 2, cy = y + h / 2;
@@ -92,31 +102,31 @@ export function renderPdf(d: RenderInput): Promise<Buffer> {
   doc.polygon([0, 0], [W, 0], [W, H * 0.36], [0, H * 0.46]).fill(grad);
   logoBox(M, M, 64, true);
   let y = H * 0.55;
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(b2).text('MONTHLY CREATIVE REPORT', M, y, { characterSpacing: 2 });
-  doc.font('Helvetica-Bold').fontSize(40).fillColor('#ffffff').text(latin(d.client.name), M, y + 22, { width: W - 2 * M });
+  doc.font(F.B).fontSize(9).fillColor(b2).text('MONTHLY CREATIVE REPORT', M, y, { characterSpacing: 2 });
+  doc.font(F.B).fontSize(40).fillColor('#ffffff').text(txt(d.client.name), M, y + 22, { width: W - 2 * M });
   y = doc.y + 4;
-  doc.font('Helvetica-Bold').fontSize(24).fillColor(b2).text(latin(d.monthLabel), M, y);
+  doc.font(F.B).fontSize(24).fillColor(b2).text(txt(d.monthLabel), M, y);
   y = doc.y + 26;
-  doc.font('Helvetica-Bold').fontSize(12).fillColor('#ffffff').text(latin(d.author.name), M, y);
-  doc.font('Helvetica').fontSize(10).fillColor('#c9c9d2').text(latin(`${d.author.title} · ${STUDIO}`), M, doc.y + 2);
-  if (d.summary) doc.font('Helvetica-Oblique').fontSize(11).fillColor('#e6e6ee').text(latin(d.summary), M, doc.y + 18, { width: W - 2 * M });
+  doc.font(F.B).fontSize(12).fillColor('#ffffff').text(txt(d.author.name), M, y);
+  doc.font(F.R).fontSize(10).fillColor('#c9c9d2').text(txt(`${d.author.title} · ${STUDIO}`), M, doc.y + 2);
+  if (d.summary) doc.font(F.I).fontSize(11).fillColor('#e6e6ee').text(txt(d.summary), M, doc.y + 18, { width: W - 2 * M });
   footer(true);
 
   // Summary
   doc.addPage(); page++;
   header('Summary');
   y = M + 56;
-  doc.font('Helvetica-Bold').fontSize(56).fillColor(b1).text(String(d.items.length), M, y, { continued: false });
-  const numW = doc.font('Helvetica-Bold').fontSize(56).widthOfString(String(d.items.length)) + 18;
-  doc.font('Helvetica').fontSize(13).fillColor('#4b4b55').text(latin(`creative${d.items.length === 1 ? '' : 's'} delivered for ${d.client.name} in ${d.monthLabel}`), M + numW, y + 22, { width: W - 2 * M - numW });
+  doc.font(F.B).fontSize(56).fillColor(b1).text(String(d.items.length), M, y, { continued: false });
+  const numW = doc.font(F.B).fontSize(56).widthOfString(String(d.items.length)) + 18;
+  doc.font(F.R).fontSize(13).fillColor('#4b4b55').text(txt(`creative${d.items.length === 1 ? '' : 's'} delivered for ${d.client.name} in ${d.monthLabel}`), M + numW, y + 22, { width: W - 2 * M - numW });
   y += 86;
   const counts = countsByType(d.items).slice(0, 6);
   const cw = (W - 2 * M - (counts.length - 1) * 8) / Math.max(1, counts.length);
   counts.forEach(([t, n], i) => {
     const x = M + i * (cw + 8);
     doc.roundedRect(x, y, cw, 54, 8).fill(soft);
-    doc.font('Helvetica-Bold').fontSize(20).fillColor(ink).text(String(n), x, y + 9, { width: cw, align: 'center' });
-    doc.font('Helvetica').fontSize(8.5).fillColor('#5c5c66').text(latin(t), x + 4, y + 34, { width: cw - 8, align: 'center', lineBreak: false, ellipsis: true });
+    doc.font(F.B).fontSize(20).fillColor(ink).text(String(n), x, y + 9, { width: cw, align: 'center' });
+    doc.font(F.R).fontSize(8.5).fillColor('#5c5c66').text(txt(t), x + 4, y + 34, { width: cw - 8, align: 'center', lineBreak: false, ellipsis: true });
   });
   y += 74;
   const tw = (W - 2 * M - 2 * 10) / 3, th = tw * 1.2;
@@ -135,10 +145,10 @@ export function renderPdf(d: RenderInput): Promise<Buffer> {
       const iw = (W - 2 * M) * 0.44;
       image(it.image, M, top, iw, boxH, it.isVideo);
       const tx = M + iw + 22, tw2 = W - M - tx;
-      doc.font('Helvetica-Bold').fontSize(8.5).fillColor(b1).text(latin(`${it.type} · delivered ${it.deliveredLabel}`.toUpperCase()), tx, top + boxH / 2 - 40, { width: tw2, characterSpacing: 1 });
-      doc.font('Helvetica-Bold').fontSize(17).fillColor(ink).text(latin(it.title), tx, doc.y + 6, { width: tw2 });
-      if (it.note) doc.font('Helvetica').fontSize(10.5).fillColor('#4b4b55').text(latin(it.note), tx, doc.y + 6, { width: tw2, lineGap: 2 });
-      if (it.isVideo) doc.font('Helvetica').fontSize(8.5).fillColor('#8a8a94').text(latin(`Video file: ${it.nasName}`), tx, doc.y + 8, { width: tw2 });
+      doc.font(F.B).fontSize(8.5).fillColor(b1).text(txt(`${it.type} · delivered ${it.deliveredLabel}`.toUpperCase()), tx, top + boxH / 2 - 40, { width: tw2, characterSpacing: 1 });
+      doc.font(F.B).fontSize(17).fillColor(ink).text(txt(it.title), tx, doc.y + 6, { width: tw2 });
+      if (it.note) doc.font(F.R).fontSize(10.5).fillColor('#4b4b55').text(txt(it.note), tx, doc.y + 6, { width: tw2, lineGap: 2 });
+      if (it.isVideo) doc.font(F.R).fontSize(8.5).fillColor('#8a8a94').text(txt(`Video file: ${it.nasName}`), tx, doc.y + 8, { width: tw2 });
     });
     footer();
   }

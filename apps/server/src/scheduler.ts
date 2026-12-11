@@ -1,9 +1,11 @@
 // Runs once a minute: stops timers at the end of the studio day, warns about deadlines,
-// sends Admins the 10 AM summary, and clears notifications older than 60 days.
+// sends Admins the 10 AM summary, clears notifications older than 60 days, and every 5 minutes
+// runs the server health checks (system.ts).
 import { istDayKey, workingMinutesBetween, workWindow, type Stage } from '@cycle360/shared';
 import { studioCalendar } from './routes/jobs.ts';
 import { autoStopTimers } from './routes/time.ts';
 import type { Services } from './services.ts';
+import type { SystemChecks } from './system.ts';
 
 const WITH_TEAM: Stage[] = ['assigned', 'in_progress', 'changes', 'admin_review', 'superadmin_review'];
 const IN_HANDS: Stage[] = ['assigned', 'in_progress', 'changes'];
@@ -14,7 +16,8 @@ interface Logger { error: (o: object, m: string) => void }
 export class Scheduler {
   private timer: NodeJS.Timeout | null = null;
   private lastCleanup = '';
-  constructor(private s: Services, private log: Logger) {}
+  private lastCheck = 0;
+  constructor(private s: Services, private log: Logger, private checks?: SystemChecks) {}
 
   start() {
     if (this.timer) return;
@@ -30,6 +33,7 @@ export class Scheduler {
       await this.deadlines(now);
       await this.dailySummary(now);
       await this.cleanup(now);
+      if (this.checks && now.getTime() - this.lastCheck >= 5 * 60_000) { this.lastCheck = now.getTime(); await this.checks.run(now); }
     } catch (err) {
       this.log.error({ err }, 'scheduler tick failed');
     }

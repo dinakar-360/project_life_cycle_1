@@ -20,10 +20,10 @@ Legend: **Yes** = built in · **Later** = by go-live (phase 7) · **No** = skipp
 | 102 Audit logs | **Yes** |
 | 003 Env vars, 004 Secrets, 101 Secret rotation | **Yes**: `.env` never committed; rotation documented |
 | 027/104 HTTPS / encryption in transit | **Yes**: HTTPS inside the LAN + VPN encryption |
-| 103 Encryption at rest | **Later**: NAS volume encryption + encrypted off-site backups |
+| 103 Encryption at rest | **Later**: NAS volume encryption + encrypted off-site backups (off-site copy deferred by decision, Phase 7) |
 | 033 Dependency vulnerabilities | **Yes**: `npm audit` + Dependabot on GitHub |
 | 093 Magic links, 094 Passkeys, 095 SSO, 098 API keys | **No**: password + optional 2FA is enough for an internal team |
-| 107 Penetration testing | **Later**: a basic self-check before go-live |
+| 107 Penetration testing | **Yes** (Phase 7): self-check in `docs/SECURITY_CHECK.md`; ZAP scan on the test copy at go-live |
 | 074 Data privacy | **Yes**: personal stats visible only to the person + management |
 
 ## Data
@@ -41,10 +41,10 @@ Legend: **Yes** = built in · **Later** = by go-live (phase 7) · **No** = skipp
 |---|---|
 | 008 HTTP codes, 009 Error handling, 018 Timeouts, 019 Backoff | **Yes** |
 | 016 Logging, 052 Structured logs, 053 Error tracking, 048 Health checks, 049 Graceful shutdown | **Yes** (pino logs, `/health`) |
-| 017 Monitoring, 050 Alerting, 054 Uptime | **Later**: a simple uptime check + "server down" alert to Super Admin |
+| 017 Monitoring, 050 Alerting, 054 Uptime | **Yes** (Phase 7): health checks every 5 min, System page, bell + pop-up alerts to Super Admin, Docker restarts |
 | 042 Background jobs, 043 Cron jobs | **Yes**: reminders, daily summary, stats, backups |
 | 024 Docker, 025 CI/CD, 058 Code review, 059 Branching, 060 SemVer | **Yes**: GitHub Actions builds + tests; `main` + feature branches |
-| 056 Staging | **Later**: a second Docker stack on the NAS for testing updates |
+| 056 Staging | **Yes** (Phase 7): test copy on the server PC (`deploy/staging.yml`), `deploy/update.sh` with roll-back |
 | 061 API versioning, 062 API docs | **Yes**: `/api/v1`, OpenAPI docs generated |
 | 010/063 Tests | **Yes**: unit (rules: deadlines, ratings), integration (API), a few end-to-end (approval flow) |
 | 022 Reverse proxy | **Yes**: Caddy in front for HTTPS |
@@ -57,5 +57,5 @@ Legend: **Yes** = built in · **Later** = by go-live (phase 7) · **No** = skipp
 |---|---|
 | 075 Accessibility | **Yes**: the design system already sets contrast + focus rings |
 | 076 Responsive | **Yes**: desktop first; works on a phone for approvals |
-| 077 Performance budgets, 071 Memory leaks, 066 Profiling | **Yes**: image previews resized; checked in phase 7 |
+| 077 Performance budgets, 071 Memory leaks, 066 Profiling | **Yes**: image previews resized; a year of data checked in Phase 7 (all screens < 200 ms) |
 | 065, 070, 078, 079, 080 | Normal engineering practice |
