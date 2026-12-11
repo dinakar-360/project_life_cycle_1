@@ -3,7 +3,13 @@
 {$SITE_ADDRESS} {
 	tls internal
 	encode zstd gzip
-	reverse_proxy app:3000
+	# Big uploads stream straight through; live updates (/api/v1/events) need no buffering.
+	request_body {
+		max_size 2GB
+	}
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		-Server

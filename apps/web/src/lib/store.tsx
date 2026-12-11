@@ -1,6 +1,6 @@
 // Jobs from the server. Screens read `jobs` and call `dispatch`; every change goes through the API,
-// which enforces the life-cycle rules. Phase 4 adds live updates; until then the list refreshes
-// every 30 seconds and whenever the window regains focus.
+// which enforces the life-cycle rules. Live updates (lib/live.tsx) reload single jobs as they change;
+// the whole list also reloads when the window regains focus and every 5 minutes as a safety net.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ClientDTO, CreateJobInput, JobDTO, JobTypeDTO, UserDTO } from '@cycle360/shared';
 import { useToast } from '../components/ui';
@@ -13,7 +13,7 @@ type Action =
   | { type: 'approve'; id: string }
   | { type: 'requestChanges'; id: string; note: string; reasons?: string[] }
   | { type: 'start'; id: string }
-  | { type: 'submit'; id: string; note: string }
+  | { type: 'submit'; id: string; note: string; fileIds?: string[] }
   | { type: 'create'; job: CreateJobInput };
 
 interface Store {
@@ -23,6 +23,8 @@ interface Store {
   dispatch: (a: Action & { by?: UserDTO }) => Promise<boolean>;
   byId: (id: string) => Job | undefined;
   refresh: () => Promise<void>;
+  /** Reload one job (after a live event); drops it if it's no longer visible to you. */
+  refreshJob: (id: string) => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -52,7 +54,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) { setDtos([]); setLoading(true); return; }
     refresh();
-    const timer = window.setInterval(refresh, 30_000);
+    const timer = window.setInterval(refresh, 300_000);
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
@@ -72,7 +74,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       let res: { job: JobDTO };
       switch (a.type) {
         case 'start': res = await api.post(`${path}/start`, { rowVersion }); break;
-        case 'submit': res = await api.post(`${path}/versions`, { rowVersion, note: a.note }); break;
+        case 'submit': res = await api.post(`${path}/versions`, { rowVersion, note: a.note, fileIds: a.fileIds ?? [] }); break;
         case 'approve':
           res = current.stage === 'with_client'
             ? await api.post(`${path}/client-reply`, { rowVersion, decision: 'approved' })
@@ -93,13 +95,22 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }
   }, [dtos, refresh, toast]);
 
+  const refreshJob = useCallback(async (id: string) => {
+    try {
+      const { job } = await api.get<{ job: JobDTO }>(`/jobs/${id}`);
+      setDtos((list) => (list.some((j) => j.id === id) ? list.map((j) => (j.id === id ? job : j)) : [job, ...list]));
+    } catch (e) {
+      if (e instanceof ApiFailure && (e.status === 403 || e.status === 404)) setDtos((list) => list.filter((j) => j.id !== id));
+    }
+  }, []);
+
   const jobs = useMemo(() => {
     const now = new Date();
     return dtos.map((d) => present(d, now));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dtos, tick]);
 
-  const value = useMemo(() => ({ jobs, loading, error, dispatch, refresh, byId: (id: string) => jobs.find((j) => j.id === id) }), [jobs, loading, error, dispatch, refresh]);
+  const value = useMemo(() => ({ jobs, loading, error, dispatch, refresh, refreshJob, byId: (id: string) => jobs.find((j) => j.id === id) }), [jobs, loading, error, dispatch, refresh, refreshJob]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

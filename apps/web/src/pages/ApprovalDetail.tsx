@@ -6,7 +6,8 @@ import { Badge, PageHead, tileBg, useToast } from '../components/ui';
 import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
-import { chainStep, decisionFor, isStaff, nasPath, STAGE, type Tone } from '@cycle360/shared';
+import { chainStep, decisionFor, isStaff, nasPath, STAGE, type FileDTO, type Tone } from '@cycle360/shared';
+import { fileUrl, previewUrl } from '../lib/api';
 
 const DOT: Record<Tone, string> = {
   progress: '#2f5bff', review: '#f59e0b', changes: '#f24f35', approved: '#16a34a', client: '#0d9488', neutral: '#8a8a94',
@@ -48,9 +49,13 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
   const { dispatch } = useJobs();
   const toast = useToast();
   const navigate = useNavigate();
-  const versions = job.versions.length ? job.versions : [{ n: 1, date: 'not uploaded', note: '' }];
+  const versions = job.versions.length ? job.versions : [{ n: 1, date: 'not uploaded', note: '', files: [] as FileDTO[] }];
   const [ver, setVer] = useState(versions[versions.length - 1].n);
   const [zoom, setZoom] = useState(100);
+  const [fileIdx, setFileIdx] = useState(0);
+  const files = versions.find((v) => v.n === ver)?.files ?? [];
+  const file = files[Math.min(fileIdx, files.length - 1)];
+  const folder = job.dto.folder ? `NAS / ${job.dto.folder.split('/').join(' / ')}` : '';
   const [compare, setCompare] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -97,8 +102,13 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
           <Badge tone="neutral">Round {job.round}</Badge>
         </span>}
         actions={<>
-          <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" onClick={() => toast(`Download of v${ver} starts here once files live on the NAS (Phase 4).`)}><Icon name="download" size={16} />Download</button>
-          <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" onClick={() => toast('The desktop app opens this folder on the NAS (Phase 7).')}><Icon name="folder" size={16} />Open in NAS</button>
+          {file
+            ? <a className="bc-btn bc-btn--secondary bc-btn--round" href={fileUrl(file.id)} download><Icon name="download" size={16} />Download</a>
+            : <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" disabled title="No files in this version"><Icon name="download" size={16} />Download</button>}
+          <button type="button" className="bc-btn bc-btn--secondary bc-btn--round" disabled={!folder} onClick={async () => {
+            try { await navigator.clipboard.writeText(folder.replace(/^NAS \/ /, '').split(' / ').join('\\')); toast('Folder path copied. Paste it in File Explorer after the NAS share.'); }
+            catch { toast(folder); }
+          }}><Icon name="folder" size={16} />Open in NAS</button>
         </>}
       />
       {pos > 0 && staff && (job.stage === 'admin_review' || job.stage === 'superadmin_review') && (
@@ -121,7 +131,7 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
           <div className="toolbar">
             <div className="bc-seg" role="group" aria-label="Version">
               {versions.map((v) => (
-                <button key={v.n} type="button" className="bc-tab" aria-pressed={v.n === ver} onClick={() => setVer(v.n)}>v{v.n} · {v.date}</button>
+                <button key={v.n} type="button" className="bc-tab" aria-pressed={v.n === ver} onClick={() => { setVer(v.n); setFileIdx(0); }}>v{v.n} · {v.date}</button>
               ))}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -134,11 +144,17 @@ function Detail({ job, pos, total, head, accent }: { job: Job; pos: number; tota
             </div>
           </div>
           <div className="stage-frame" style={{ gap: '4%' }}>
-            {compare && ver !== 1 && <Artwork job={job} v={1} zoom={zoom * 0.8} />}
-            <Artwork job={job} v={ver} zoom={compare ? zoom * 0.8 : zoom} />
+            {compare && ver !== 1 && <Artwork job={job} v={1} zoom={zoom * 0.8} file={versions[0].files[0]} />}
+            <Artwork job={job} v={ver} zoom={compare ? zoom * 0.8 : zoom} file={file} />
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {(job.specs ?? [job.type, 'Preview']).map((s) => <span key={s} className="spec">{s}</span>)}
+            {files.length > 0
+              ? files.map((f, i) => (
+                <span key={f.id} className={`file-chip${f === file ? ' on' : ''}`}>
+                  <button type="button" onClick={() => setFileIdx(i)}>{f.name}{f.width ? ` · ${f.width}×${f.height}` : ''}{f.pages ? ` · ${f.pages} pages` : ''}{f.durationS ? ` · ${Math.round(f.durationS)} s` : ''}</button>
+                  <a href={fileUrl(f.id)} download aria-label={`Download ${f.name}`}><Icon name="download" size={13} /></a>
+                </span>))
+              : (job.specs ?? [job.type, 'No files in this version']).map((s) => <span key={s} className="spec">{s}</span>)}
           </div>
         </div>
 
@@ -220,15 +236,31 @@ function ChainStep({ state, last, nextState, children }: { state: 'done' | 'now'
   );
 }
 
-/** Stand-in artwork until real previews come from the NAS in Phase 4. */
-function Artwork({ job, v, zoom }: { job: Job; v: number; zoom: number }) {
+/** The real file when there is one (image / PDF page / video), else a stand-in card. */
+function Artwork({ job, v, zoom, file }: { job: Job; v: number; zoom: number; file?: FileDTO }) {
   const version = job.versions.find((x) => x.n === v);
+  const label = `${job.client} ${job.title}, version ${v}`;
+  if (file?.mime.startsWith('video/')) {
+    return <video className="art-video" controls preload="metadata" src={fileUrl(file.id, true)} poster={file.hasPreview ? previewUrl(file.id) : undefined} aria-label={label} />;
+  }
+  if (file?.hasPreview) {
+    return <img className="art-img" src={previewUrl(file.id)} alt={`${label} preview`} style={{ transform: `scale(${zoom / 100})` }} />;
+  }
+  if (file) {
+    return (
+      <div className="art-file" role="img" aria-label={label}>
+        <Icon name="file" size={36} />
+        <b>{file.name}</b>
+        <span className="small">{file.status === 'processing' ? 'Making the preview…' : 'No preview for this file type. Download it to open.'}</span>
+      </div>
+    );
+  }
   return (
     <div className="artwork" style={{ background: tileBg(job.kind), transform: `scale(${zoom / 100})`, filter: v === 1 && job.versions.length > 1 ? 'saturate(.75)' : undefined }}
-      role="img" aria-label={`${job.client} ${job.title}, version ${v} preview`}>
+      role="img" aria-label={`${label}: no files uploaded`}>
       <div className="artwork__client">{job.client}</div>
       <div className="artwork__title">{job.title}</div>
-      <div className="artwork__foot"><span>v{v}{version ? ` · ${version.date}` : ''}</span><span>Preview</span></div>
+      <div className="artwork__foot"><span>v{v}{version ? ` · ${version.date}` : ''}</span><span>No files</span></div>
     </div>
   );
 }

@@ -52,6 +52,12 @@ enum FileKind {
   report
 }
 
+enum FileStatus {
+  processing
+  ready
+  failed
+}
+
 enum ReportStage {
   draft
   admin_review
@@ -263,6 +269,14 @@ model File {
   sha256       String
   uploadedById String   @map("uploaded_by_id") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  status       FileStatus @default(processing)
+  previewPath  String?  @map("preview_path")
+  width        Int?
+  height       Int?
+  pages        Int?
+  durationS    Float?   @map("duration_s")
+  /** Removed from the upload list before sending; the file itself stays on the NAS. */
+  discardedAt  DateTime? @map("discarded_at") @db.Timestamptz
 
   job        Job?     @relation(fields: [jobId], references: [id])
   version    Version? @relation(fields: [versionId], references: [id])
@@ -321,6 +335,8 @@ model TimeEntry {
   endedAt   DateTime? @map("ended_at") @db.Timestamptz
   source    String    @default("timer")
   note      String?
+  /** Why a timer stopped: user, switched, submitted, day_end, reassigned, cancelled */
+  stopReason String?  @map("stop_reason")
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   job  Job  @relation(fields: [jobId], references: [id])

@@ -12,7 +12,10 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run db:genera
  && npm run build -w @cycle360/server
 
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production PORT=3000 WEB_DIST=/app/web
+ENV NODE_ENV=production PORT=3000 WEB_DIST=/app/web NAS_ROOT=/nas
+# Preview tools: ffmpeg/ffprobe for video, poppler (pdftoppm/pdfinfo) for PDF and AI. Images use sharp.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/apps/server
 COPY package.json package-lock.json /app/
 COPY packages/shared/package.json /app/packages/shared/

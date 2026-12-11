@@ -12,6 +12,12 @@ const schema = z.object({
   LOG_LEVEL: z.string().default('info'),
   /** Sign-in attempts allowed per minute from one address. */
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+  /** Root of the studio share on the NAS (SMB mount on the server PC). Development: ./nas-dev */
+  NAS_ROOT: z.string().default('./nas-dev'),
+  /** Largest single upload, in MB. */
+  UPLOAD_MAX_MB: z.coerce.number().int().positive().default(2048),
+  /** Run the minute-by-minute jobs (timer auto-stop, deadline alerts, 10 AM summary). Off in tests. */
+  SCHEDULER: z.enum(['on', 'off']).default('on'),
 });
 
 export type Config = z.infer<typeof schema>;

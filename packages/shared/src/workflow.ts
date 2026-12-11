@@ -185,9 +185,17 @@ function yearMonth(d: Date) {
  * `created` is when the job was assigned; `employee` is the current assignee (a reassigned job moves with the person).
  */
 export function nasPath(client: string, employee: string, title: string, created: Date, version: number): string {
-  const p = yearMonth(created);
-  return `NAS / ${p.year} / ${p.month} / ${folderSafe(client)} / ${folderSafe(employee)} / ${p.day}-${folderSafe(title)} / 03-Versions / v${version}`;
+  return ['NAS', ...jobFolderParts(client, employee, title, created), '03-Versions', `v${version}`].join(' / ');
 }
+
+/** The job folder as path segments under the NAS root: [Year, MM-Mon, Client, Employee, DD-Job]. */
+export function jobFolderParts(client: string, employee: string, title: string, created: Date): string[] {
+  const p = yearMonth(created);
+  return [String(p.year), p.month, folderSafe(client), folderSafe(employee), `${p.day}-${folderSafe(title)}`];
+}
+
+/** Sub-folders created inside every job folder. */
+export const JOB_SUBFOLDERS = ['01-Brief', '02-Working', '03-Versions', '04-Approved'] as const;
 
 /** NAS file for one employee's monthly client report: Year / Month / Client / Employee / Report / Employee-Client-Mon-Year. */
 export function reportPath(client: string, employee: string, month: Date, ext: 'pdf' | 'pptx'): string {

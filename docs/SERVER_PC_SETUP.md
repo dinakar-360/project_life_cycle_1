@@ -23,7 +23,7 @@ sudo apt install -y git cifs-utils
 
 ## 3. Connect the NAS
 
-Cycle 360 keeps creatives on the NAS (Phase 4) and writes nightly database backups there.
+Cycle 360 keeps every job's files on the NAS (`Jobs/Year/Month/Client/Employee/DD-Job`, with `01-Brief`, `02-Working`, `03-Versions`, `04-Approved` inside) and writes nightly database backups there.
 
 1. On the NAS, create a user `cycle360` with read/write access to one shared folder, for example `Cycle360`.
 2. On the server PC:
@@ -37,7 +37,11 @@ EOF
 sudo chmod 600 /root/.nas-credentials
 echo '//NAS_IP/Cycle360 /mnt/nas cifs credentials=/root/.nas-credentials,uid=1000,gid=1000,vers=3.0,_netdev,nofail 0 0' | sudo tee -a /etc/fstab
 sudo mount -a && ls /mnt/nas
+mkdir -p /mnt/nas/Jobs /mnt/nas/backups
+touch /mnt/nas/Jobs/.cycle360-nas
 ```
+
+The `.cycle360-nas` file tells Cycle 360 the share is really connected: without it, uploads are refused instead of filling the server PC's own disk. `uid=1000` matters: the app runs as user 1000 inside its container and must be able to write to the share. Staff open the same folders from their PCs as `\\NAS_IP\Cycle360\Jobs`.
 
 Replace `NAS_IP` and `THE_NAS_PASSWORD`. If `vers=3.0` fails on an older NAS, try `vers=2.1`.
 
@@ -54,6 +58,8 @@ In `.env`:
 
 - `DB_PASSWORD`: a long random password. Make one with `openssl rand -base64 24`. Keep it in the password book.
 - `SITE_ADDRESS`: the address people will type, for example `cycle360.lan` or `192.168.1.20`.
+- `NAS_PATH`: leave as `/mnt/nas/Jobs` unless you mounted the NAS elsewhere.
+- `UPLOAD_MAX_MB`: largest single upload, 2048 (2 GB) by default.
 
 Point the backups at the NAS: `ln -s /mnt/nas/backups backups` (create the folder on the NAS first).
 
@@ -100,6 +106,9 @@ Cycle 360 is then reachable from home at the same address, and is never exposed 
 | Read the app log | `docker compose logs --tail 100 app` |
 | Restart | `docker compose restart app` |
 | Backups | Nightly at 11:30 PM into `backups/`, kept 30 days |
+| Check the NAS is reachable | `docker compose exec app ls /nas` (should list the year folders) |
+
+If the NAS drops off the network, uploads fail with a clear message and nothing is lost; run `sudo mount -a` and then `docker compose restart app`. Previews for files uploaded while the app was down are made again on start.
 
 ### Restore a backup
 

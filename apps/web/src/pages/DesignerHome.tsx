@@ -1,5 +1,6 @@
 // Designer / editor workspace (approved screen: Designer).
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import type { FileDTO } from '@cycle360/shared';
 import { Link } from 'react-router-dom';
 import { Icon, Star } from '../components/Icon';
 import { JobBadge, PageHead, Seg, Tile, useToast } from '../components/ui';
@@ -7,6 +8,8 @@ import { STATS } from '../data/mock';
 import type { Job } from '../data/types';
 import { useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
+import { useLive } from '../lib/live';
+import { ApiFailure, api, previewUrl, uploadFile } from '../lib/api';
 import { nasPath } from '@cycle360/shared';
 import { isOpen, todayLabel } from '../lib/present';
 
@@ -17,9 +20,8 @@ export function DesignerHome() {
   const { jobs, dispatch } = useJobs();
   const toast = useToast();
   const [tab, setTab] = useState<'today' | 'week' | 'done'>('today');
-  // Phase 4 saves timer sessions to the time log; for now the timer runs in this window only.
-  const [seconds, setSeconds] = useState(0);
-  const [running, setRunning] = useState(false);
+  const { running, startTimer, stopTimer } = useLive();
+  const [now, setNow] = useState(() => Date.now());
 
   const mine = jobs.filter((j) => j.assigneeId === user.id);
   const open = mine.filter(isOpen);
@@ -35,21 +37,29 @@ export function DesignerHome() {
 
   useEffect(() => {
     if (!running) return;
-    const t = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [running]);
+  const timerJob = running ? mine.find((j) => j.id === running.jobId) : working;
+  const seconds = running ? Math.max(0, Math.floor((now - new Date(running.startedAt).getTime()) / 1000)) : 0;
+  const canTime = timerJob && (timerJob.stage === 'in_progress' || timerJob.stage === 'changes');
 
   return (
     <>
       <PageHead
         live eyebrow={`${user.title} · ${todayLabel()}`} title="Hi" accent={user.name} after={`, ${open.length} job${open.length === 1 ? '' : 's'} today`}
         summary={<>{nextDue ? <>Next due: {nextDue.client} {nextDue.title.toLowerCase()} at {nextDue.due.replace('Today, ', '').replace(':00', '')}.</> : 'Nothing else is due today.'}{correction && <> One correction came back from {correction.changes?.by.split(' ')[0]}.</>}</>}
-        actions={working && (
+        actions={timerJob && (
           <div className="timer-card bc-glass">
-            <div><div className="lbl">Working on</div><div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{working.client} · {working.title}</div></div>
+            <div>
+              <div className="lbl">{running ? 'Timer running' : 'Working on'}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{timerJob.client} · {timerJob.title}</div>
+              <div className="small muted" style={{ marginTop: 2 }}>{running ? 'Stops by itself at the end of the studio day' : canTime ? 'Press play when you start working' : 'Start the job to use the timer'}</div>
+            </div>
             <span className="timer" role="timer" aria-label={`Timer ${fmt(seconds)}`}>{fmt(seconds)}</span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="bc-btn bc-btn--secondary icon-btn" style={{ width: 44, height: 44 }} aria-label={running ? 'Pause timer' : 'Resume timer'} onClick={() => setRunning((r) => !r)}>
+              <button type="button" className="bc-btn bc-btn--secondary icon-btn" style={{ width: 44, height: 44 }} disabled={!running && !canTime}
+                aria-label={running ? 'Stop timer' : 'Start timer'} onClick={() => (running ? stopTimer() : startTimer(timerJob.id))}>
                 <Icon name={running ? 'pause' : 'play'} size={16} fill />
               </button>
               <a href="#upload" className="bc-btn bc-btn--primary bc-btn--round">Send for review</a>
@@ -67,7 +77,7 @@ export function DesignerHome() {
                 { value: 'today', label: `Today · ${open.length}` }, { value: 'week', label: `This week · ${week.length}` }, { value: 'done', label: `Done · ${done.length}` },
               ]} />
             </div>
-            {shown.map((j) => <MyJobRow key={j.id} job={j} onStart={async () => { if (await dispatch({ type: 'start', id: j.id })) { toast(`Started ${j.client} · ${j.title}`); setRunning(true); } }} />)}
+            {shown.map((j) => <MyJobRow key={j.id} job={j} onStart={async () => { if (await dispatch({ type: 'start', id: j.id })) { toast(`Started ${j.client} · ${j.title}; timer running`); await startTimer(j.id); } }} />)}
             {shown.length === 0 && <div className="empty">No jobs here yet.</div>}
           </div>
           {working && <UploadPanel key={working.id} job={working} />}
@@ -100,7 +110,7 @@ export function DesignerHome() {
           <div className="panel bc-glass">
             <div className="lbl" style={{ marginBottom: 12 }}>Shift · today</div>
             <div className="load-row__top"><span>10:00 AM – 8:00 PM</span><b>Mon – Sat</b></div>
-            <div className="caption" style={{ marginTop: 8 }}>Rush days can extend the shift; Admin sets them. Logged hours arrive with the time log in Phase 4.</div>
+            <div className="caption" style={{ marginTop: 8 }}>Rush days can extend the shift; Admin sets them. See your hours, and add time you missed, in the <Link to="/time">time log</Link>.</div>
           </div>
         </div>
       </section>
@@ -125,54 +135,97 @@ function MyJobRow({ job, onStart }: { job: Job; onStart: () => void }) {
   );
 }
 
+type Local = { key: string; file: File; pct: number; speed: number; error?: string; abort: AbortController };
+const OK_EXT = /\.(psd|ai|pdf|jpe?g|png|tiff?|mp4|mov)$/i;
+const size = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
 function UploadPanel({ job }: { job: Job }) {
-  const { dispatch } = useJobs();
+  const { dispatch, refreshJob } = useJobs();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
+  const [local, setLocal] = useState<Local[]>([]);
   const [over, setOver] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const n = job.versions.length + 1;
   const MAX = 2 * 1024 ** 3;
-  const OK = /\.(psd|ai|pdf|jpe?g|png|mp4|mov)$/i;
+  const server = job.dto.pendingFiles;
+  const uploading = local.some((l) => !l.error);
+  const patch = (key: string, p: Partial<Local>) => setLocal((list) => list.map((l) => (l.key === key ? { ...l, ...p } : l)));
 
   function add(list: FileList | null) {
     if (!list) return;
-    const picked = Array.from(list);
-    const bad = picked.find((f) => !OK.test(f.name) || f.size > MAX);
-    if (bad) { setError(`${bad.name} can’t be sent: use PSD, AI, PDF, JPG, PNG, MP4 or MOV up to 2 GB.`); return; }
     setError('');
-    setFiles((f) => [...f, ...picked]);
+    for (const file of Array.from(list)) {
+      const key = `${file.name}-${file.size}-${Math.random()}`;
+      const abort = new AbortController();
+      const bad = !OK_EXT.test(file.name) ? 'Not sent: use PSD, AI, PDF, JPG, PNG, TIFF, MP4 or MOV' : file.size > MAX ? 'Not sent: over 2 GB' : '';
+      setLocal((l) => [...l, { key, file, pct: 0, speed: 0, error: bad || undefined, abort }]);
+      if (bad) continue;
+      uploadFile(job.id, file, (pct, speed) => patch(key, { pct, speed }), abort.signal)
+        .then(async () => { await refreshJob(job.id); setLocal((l) => l.filter((x) => x.key !== key)); })
+        .catch((e) => patch(key, { error: e instanceof ApiFailure ? e.message : 'The upload didn’t finish.' }));
+    }
   }
   function drop(e: DragEvent) { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }
-  const [busy, setBusy] = useState(false);
+  async function remove(f: FileDTO) {
+    try { await api.del(`/files/${f.id}`); await refreshJob(job.id); } catch (e) { toast(e instanceof ApiFailure ? e.message : 'Couldn’t remove it.', 'error'); }
+  }
   async function send() {
-    if (!files.length && !note.trim()) { setError('Add a file or describe what changed in this version.'); return; }
+    if (!server.length) { setError('Upload at least one file for this version.'); return; }
     setBusy(true);
-    const ok = await dispatch({ type: 'submit', id: job.id, note: note.trim() });
+    const ok = await dispatch({ type: 'submit', id: job.id, note: note.trim(), fileIds: server.map((f) => f.id) });
     setBusy(false);
     if (!ok) return;
     toast(`v${n} of ${job.client} · ${job.title} sent for Admin review`);
-    setFiles([]); setNote(''); setError('');
+    setLocal([]); setNote(''); setError('');
   }
 
   return (
-    <div id="upload" className="panel bc-glass" style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 24 }}>
+    <div id="upload" className="panel bc-glass" style={{ display: 'flex', flexDirection: 'column', gap: 14, scrollMarginTop: 90 }}>
       <div><div className="lbl">Upload · {job.client} · {job.title}</div><h2 className="h2" style={{ marginTop: 4 }}>Send version {n}</h2></div>
-      <div className={`dropzone${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-        <span className="dropzone__icon" aria-hidden="true"><Icon name="upload" size={24} /></span>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>Drop PSD, AI, PDF, JPG or MP4 here</div>
-        <div className="small muted">or <button type="button" className="link-btn" onClick={() => input.current?.click()}>browse files</button> · up to 2 GB</div>
-        <input ref={input} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
-        {files.length > 0 && <div className="files">{files.map((f, i) => <span key={i} className="bc-badge bc-badge--progress"><Icon name="file" size={12} />{f.name}</span>)}</div>}
+      <div className={`dropzone${over ? ' over' : ''}${server.length || local.length ? ' dropzone--compact' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+        <span className="dropzone__icon" aria-hidden="true"><Icon name="upload" size={22} /></span>
+        <div>
+          <div style={{ fontSize: 16, fontWeight: 600 }}>Drop PSD, AI, PDF, JPG, PNG or MP4 here</div>
+          <div className="small muted">or <button type="button" className="link-btn" onClick={() => input.current?.click()}>browse files</button> · up to 2 GB each</div>
+        </div>
+        <input ref={input} type="file" multiple hidden accept=".psd,.ai,.pdf,.jpg,.jpeg,.png,.tif,.tiff,.mp4,.mov" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       </div>
+      {(server.length > 0 || local.length > 0) && (
+        <ul className="up-list" aria-label="Files for this version">
+          {server.map((f) => (
+            <li key={f.id} className="up up--done">
+              <span className="up__thumb">{f.hasPreview ? <img src={previewUrl(f.id)} alt="" /> : <Icon name={f.mime.startsWith('video/') ? 'play' : 'file'} size={16} />}</span>
+              <span className="up__body">
+                <span className="up__name"><b>{f.name}</b><span className="small muted">{size(f.size)}</span></span>
+                <span className="small muted">{f.status === 'processing' ? 'Uploaded · making preview…' : <><Icon name="check" size={12} /> Ready{f.pages ? ` · ${f.pages} pages` : ''}{f.durationS ? ` · ${Math.round(f.durationS)} s` : ''}</>}</span>
+              </span>
+              <button type="button" className="icon-x" aria-label={`Remove ${f.name}`} onClick={() => remove(f)}>×</button>
+            </li>
+          ))}
+          {local.map((l) => (
+            <li key={l.key} className={`up ${l.error ? 'up--bad' : 'up--up'}`}>
+              <span className="up__thumb"><Icon name="file" size={16} /></span>
+              <span className="up__body">
+                <span className="up__name"><b>{l.file.name}</b><span className="small muted">{size(l.file.size)}</span></span>
+                {!l.error && <span className="up__bar"><i style={{ width: `${l.pct}%` }} /></span>}
+                <span className={`small ${l.error ? 'field-error' : 'muted'}`}>{l.error ?? `${l.pct}%${l.speed ? ` · ${size(l.speed)}/s` : ''}`}</span>
+              </span>
+              <button type="button" className="icon-x" aria-label={`Remove ${l.file.name}`} onClick={() => { l.abort.abort(); setLocal((x) => x.filter((y) => y.key !== l.key)); }}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p className="field-error" role="alert">{error}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}><span className="muted">Saves to</span><code className="path">{nasPath(job.client, job.assigneeName, job.title, job.createdAt, n)}</code></div>
-      <p className="caption">Files are saved to the NAS from Phase 4. For now Cycle 360 records the version and your note; keep sharing the files the usual way.</p>
       <label htmlFor="vnote" className="field-label">What changed in this version?</label>
       <input id="vnote" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={job.changes ? 'QR code enlarged to 30 mm, address line fixed' : 'First version, 2 options'} />
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send for Admin review'}</button></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span className="small muted">{uploading ? 'Send unlocks when uploads finish' : server.length ? `${server.length} file${server.length === 1 ? '' : 's'} ready` : 'Big PSD/AI working files stay in 02-Working'}</span>
+        <button type="button" className="bc-btn bc-btn--primary bc-btn--round bc-btn--lg" onClick={send} disabled={busy || uploading || !server.length}>{busy ? 'Sending…' : 'Send for Admin review'}</button>
+      </div>
     </div>
   );
 }

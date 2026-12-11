@@ -123,7 +123,9 @@ describe('the full life cycle', () => {
     const vickyId = (await ctx.db.user.findUniqueOrThrow({ where: { email: 'vicky@360bc.local' } })).id;
     const res = await admin.patch(`/jobs/${job.id}`, { rowVersion: job.rowVersion, assigneeId: vickyId });
     expect(res.json().job).toMatchObject({ assigneeName: 'Vicky' });
-    expect(res.json().job.events[0].text).toMatch(/reassigned the job from Hem to Vicky/);
+    const texts = res.json().job.events.map((e: { text: string }) => e.text);
+    expect(texts.some((t: string) => /reassigned the job from Hem to Vicky/.test(t))).toBe(true);
+    expect(texts[0]).toMatch(/^Folder moved to .*\/Vicky\//);
     expect((await hem.get(`/jobs/${job.id}`)).statusCode).toBe(403);
   });
 

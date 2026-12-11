@@ -93,7 +93,7 @@ export function present(j: JobDTO, now = new Date()): Job {
     changes: j.stage === 'changes' && lastChanges
       ? { from: lastChanges.step, by: lastChanges.step === 'client' ? `${j.client.name} (recorded by ${lastChanges.recordedBy ?? 'Admin'})` : lastChanges.by, note: lastChanges.note, at: when(new Date(lastChanges.at), now) }
       : undefined,
-    versions: j.versions.map((v) => ({ n: v.n, date: dayDiff(new Date(v.uploadedAt), now) === 0 ? 'today' : shortDate(new Date(v.uploadedAt)), note: v.note })),
+    versions: j.versions.map((v) => ({ n: v.n, date: dayDiff(new Date(v.uploadedAt), now) === 0 ? 'today' : shortDate(new Date(v.uploadedAt)), note: v.note, files: v.files })),
     log: j.events.map((e) => ({ t: when(new Date(e.at), now), text: e.text, tone: e.tone })),
     assignedAt: `${shortDate(created)}, ${time(created)}`,
     timeSpent: duration(j.timeSpentMin),

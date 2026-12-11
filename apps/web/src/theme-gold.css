@@ -126,6 +126,28 @@
 .dropzone.over { border-color: var(--accent); background: rgba(var(--gold-rgb), .08); }
 .up__bar i { background: var(--gradient-progress); }
 .up__thumb em { color: var(--accent); }
-.toast-os__logo { background: var(--gradient-liquid); color: var(--on-accent); }
 /* Deeper gold for text on light backgrounds (contrast) */
 :root:not([data-theme="dark"]) .bc-gradient-text, :root:not([data-theme="dark"]) .side__app b { background: linear-gradient(135deg, #b8912f, #7a5a14); -webkit-background-clip: text; background-clip: text; }
+
+/* Phase 4: bell dropdown, live dot, uploads and previews */
+.notif--pop { position: absolute; right: 0; top: calc(100% + 10px); width: min(380px, calc(100vw - 24px)); margin: 0; z-index: 50; background: var(--surface, var(--canvas)); backdrop-filter: blur(18px); border: 1px solid var(--border); animation: pop .18s ease; transform-origin: top right; }
+.notif__list { max-height: min(60vh, 460px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.notif__icon.tone-neutral { color: var(--ink-muted); }
+.notif__icon.tone-review { color: var(--status-review-fg); }
+.top-ib { position: relative; }
+.bell-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font: 700 10px/1 var(--font-sans); background: var(--gradient-liquid); color: var(--on-accent); box-shadow: 0 0 0 2px var(--canvas); }
+.topbar .live-chip { background: transparent; color: var(--ink-muted); }
+.up__thumb { overflow: hidden; }
+.up__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.up--up .up__thumb { color: var(--accent); }
+.dropzone--compact { flex-direction: row; justify-content: center; text-align: left; padding: 16px; }
+.art-img { max-width: 92%; max-height: 92%; object-fit: contain; border-radius: 6px; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); transition: transform .2s ease; background: #fff; }
+.art-video { width: 94%; max-height: 94%; border-radius: 12px; background: #000; box-shadow: 0 30px 60px rgba(0, 0, 0, .5); }
+.art-file { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px; max-width: 70%; text-align: center; color: #e8e8ee; border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px dashed rgba(255, 255, 255, .2); }
+.file-chip { display: inline-flex; align-items: center; border-radius: 99px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); color: #e8e8ee; font-size: 12px; overflow: hidden; }
+.file-chip button { padding: 6px 10px 6px 12px; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip a { display: grid; place-items: center; padding: 6px 10px; color: inherit; border-left: 1px solid rgba(255, 255, 255, .14); }
+.file-chip.on { border-color: var(--gold-2); background: rgba(var(--gold-rgb), .16); }
+.file-chip a:hover, .file-chip button:hover { background: rgba(255, 255, 255, .08); }
+@media (max-width: 1180px) { .topbar .live-chip { display: none; } }
+@media (max-width: 640px) { .notif--pop { position: fixed; left: 12px; right: 12px; top: 68px; width: auto; } }

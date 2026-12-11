@@ -9,3 +9,6 @@ dist/
 Thumbs.db
 *.log
 **/src/generated/
+
+# Development NAS folder
+nas-dev/

@@ -1,15 +1,15 @@
 import {
   actionInput, addWorkingHours, cancelInput, canView, changesInput, clientReplyInput, createJobInput, decide, folderSafe,
   isStaff, jobQuery, reviewInput, submitInput, updateJobInput, DEFAULT_HOURS,
-  type Action, type JobDTO, type Overrides, type Role, type Stage, type Tone,
+  type Action, type FileDTO, type JobDTO, type Overrides, type Role, type Stage, type Tone,
 } from '@cycle360/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { audit } from '../audit.ts';
 import { me, requireUser, STAFF } from '../auth.ts';
-import type { Db } from '../db.ts';
 import { conflict, forbidden, HttpError, notFound, parse, STALE } from '../errors.ts';
-import type { Prisma } from '../generated/prisma/client.ts';
+import type { File as FileRow, Prisma } from '../generated/prisma/client.ts';
+import { stopTimers, type Services } from '../services.ts';
 
 const idParam = z.object({ id: z.string().uuid('That job id isn’t valid') });
 
@@ -18,13 +18,19 @@ const JOB_INCLUDE = {
   jobType: true,
   assignee: { select: { name: true } },
   assignedBy: { select: { name: true } },
-  versions: { orderBy: { number: 'asc' }, include: { uploadedBy: { select: { name: true } } } },
+  versions: { orderBy: { number: 'asc' }, include: { uploadedBy: { select: { name: true } }, files: { where: { discardedAt: null }, orderBy: { createdAt: 'asc' } } } },
+  files: { where: { versionId: null, discardedAt: null, kind: 'export' }, orderBy: { createdAt: 'asc' } },
   reviews: { orderBy: { createdAt: 'asc' }, include: { decidedBy: { select: { name: true } }, recordedBy: { select: { name: true } } } },
   events: { orderBy: { createdAt: 'desc' } },
   timeEntries: { select: { startedAt: true, endedAt: true } },
 } satisfies Prisma.JobInclude;
 
 type FullJob = Prisma.JobGetPayload<{ include: typeof JOB_INCLUDE }>;
+
+export const toFileDTO = (f: FileRow): FileDTO => ({
+  id: f.id, name: f.nasPath.split('/').pop() ?? f.originalName, mime: f.mime, size: Number(f.sizeBytes), status: f.status, kind: f.kind,
+  hasPreview: !!f.previewPath, width: f.width, height: f.height, pages: f.pages, durationS: f.durationS, createdAt: f.createdAt.toISOString(),
+});
 
 export function toJobDTO(j: FullJob): JobDTO {
   const now = Date.now();
@@ -50,7 +56,9 @@ export function toJobDTO(j: FullJob): JobDTO {
     cancelReason: j.cancelReason,
     rowVersion: j.rowVersion,
     timeSpentMin,
-    versions: j.versions.map((v) => ({ n: v.number, round: v.round, note: v.note, uploadedAt: v.uploadedAt.toISOString(), uploadedBy: v.uploadedBy.name })),
+    versions: j.versions.map((v) => ({ n: v.number, round: v.round, note: v.note, uploadedAt: v.uploadedAt.toISOString(), uploadedBy: v.uploadedBy.name, files: v.files.map(toFileDTO) })),
+    pendingFiles: j.files.map(toFileDTO),
+    folder: j.folderPath ?? '',
     reviews: j.reviews.map((r) => ({
       step: r.step, decision: r.decision, note: r.note, reasons: r.reasons,
       by: r.step === 'client' ? j.client.name : (r.decidedBy?.name ?? 'Unknown'),
@@ -60,14 +68,16 @@ export function toJobDTO(j: FullJob): JobDTO {
   };
 }
 
-async function studioCalendar(db: Db) {
+export async function studioCalendar(db: Services['db']) {
   const [s, days] = await Promise.all([db.studioSettings.findUnique({ where: { id: 1 } }), db.calendarDay.findMany()]);
   const hours = s ? { workDays: s.workDays, dayStart: s.dayStart, dayEnd: s.dayEnd } : DEFAULT_HOURS;
   const overrides: Overrides = Object.fromEntries(days.map((d) => [d.date, { kind: d.kind, start: d.start ?? undefined, end: d.end ?? undefined }]));
   return { hours, overrides };
 }
 
-export function jobRoutes(app: FastifyInstance, db: Db) {
+export function jobRoutes(app: FastifyInstance, s: Services) {
+  const { db, nas, hub, notifier } = s;
+  const label = (j: { client: { name: string }; title: string }) => `${j.client.name} · ${j.title}`;
   const load = async (id: string) => {
     const job = await db.job.findFirst({ where: { id, deletedAt: null }, include: JOB_INCLUDE });
     if (!job) throw notFound('That job');
@@ -125,6 +135,11 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
       });
       return created;
     });
+    const folderPath = nas.jobFolder(input.clientName, assignee.name, input.title, job.createdAt);
+    await db.job.update({ where: { id: job.id }, data: { folderPath } });
+    await nas.ensureJobFolders(folderPath).catch((err) => req.log.warn({ err, folderPath }, 'could not create NAS folders; will retry on first upload'));
+    await notifier.send([assignee.id], { type: 'assigned', title: `New job: ${input.clientName} · ${input.title}`, body: `From ${user.name}`, jobId: job.id }, user.id);
+    hub.job(job.id, assignee.id);
     return fresh(job.id);
   });
 
@@ -138,9 +153,11 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
     if (job.rowVersion !== rowVersion) throw conflict(STALE);
 
     const messages: string[] = [];
+    let newAssignee: { id: string; name: string } | null = null;
     if (changes.assigneeId && changes.assigneeId !== job.assigneeId) {
       const to = await db.user.findFirst({ where: { id: changes.assigneeId, isActive: true, deletedAt: null } });
       if (!to) throw new HttpError(400, 'invalid_input', 'Pick someone active on the team.');
+      newAssignee = to;
       messages.push(`${user.name} reassigned the job from ${job.assignee.name} to ${to.name}`);
     }
     if (changes.priority && changes.priority !== job.priority) messages.push(`${user.name} changed priority to ${changes.priority}`);
@@ -155,8 +172,37 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
       if (r.count === 0) throw conflict(STALE);
       for (const message of messages) await tx.jobEvent.create({ data: { jobId: id, actorId: user.id, type: 'updated', tone: 'neutral', message } });
     });
+    if (newAssignee) {
+      await stopTimers(s, { jobId: id }, 'reassigned');
+      await moveJobFolder(req, job, newAssignee.name, changes.title ?? job.title);
+      await notifier.send([newAssignee.id], { type: 'assigned', title: `Job reassigned to you: ${label(job)}`, body: `From ${user.name}`, jobId: id }, user.id);
+      hub.to([job.assigneeId], { type: 'job.changed', jobId: id });
+    }
+    hub.job(id, newAssignee?.id ?? job.assigneeId);
     return fresh(id);
   });
+
+  /** Reassigned job: its folder follows the new person (same client and month); file paths are updated. */
+  async function moveJobFolder(req: FastifyRequest, job: FullJob, employee: string, title: string) {
+    const from = job.folderPath ?? nas.jobFolder(job.client.name, job.assignee.name, job.title, job.createdAt);
+    const to = nas.jobFolder(job.client.name, employee, title, job.createdAt);
+    if (from === to) return;
+    try {
+      await nas.moveFolder(from, to);
+      await db.$transaction(async (tx) => {
+        await tx.job.update({ where: { id: job.id }, data: { folderPath: to } });
+        const files = await tx.file.findMany({ where: { jobId: job.id } });
+        for (const f of files) {
+          if (!f.nasPath.startsWith(`${from}/`)) continue;
+          await tx.file.update({ where: { id: f.id }, data: { nasPath: to + f.nasPath.slice(from.length), previewPath: f.previewPath?.startsWith(`${from}/`) ? to + f.previewPath.slice(from.length) : f.previewPath } });
+        }
+        await tx.jobEvent.create({ data: { jobId: job.id, type: 'folder_moved', tone: 'neutral', message: `Folder moved to ${to}` } });
+      });
+    } catch (err) {
+      req.log.error({ err, from, to }, 'folder move failed');
+      await db.jobEvent.create({ data: { jobId: job.id, type: 'folder_move_failed', tone: 'changes', message: `Couldn’t move the folder to ${to}; it is still at ${from}` } });
+    }
+  }
 
   /**
    * Runs one life-cycle action: checks the shared rules, checks nobody changed the job meanwhile,
@@ -184,6 +230,7 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
       if (r.count === 0) throw conflict(STALE);
       await tx.jobEvent.create({ data: { jobId: id, actorId: user.id, ...event } });
     });
+    hub.job(id, job.assigneeId);
     return fresh(id);
   }
 
@@ -201,22 +248,34 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
 
   // Phase 3 records the version and its note; Phase 4 adds the file upload to the NAS.
   app.post('/jobs/:id/versions', { preHandler: requireUser() }, async (req) => {
-    const { rowVersion, note } = parse(submitInput, req.body);
+    const { rowVersion, note, fileIds } = parse(submitInput, req.body);
     const user = me(req);
-    return act(req, 'submit', rowVersion, async (tx, job) => {
+    let sent = '';
+    const res = await act(req, 'submit', rowVersion, async (tx, job) => {
       const n = (latest(job)?.number ?? 0) + 1;
-      await tx.version.create({ data: { jobId: job.id, number: n, round: job.round, note, uploadedById: user.id } });
+      const version = await tx.version.create({ data: { jobId: job.id, number: n, round: job.round, note, uploadedById: user.id } });
+      if (fileIds.length) {
+        const r = await tx.file.updateMany({
+          where: { id: { in: fileIds }, jobId: job.id, versionId: null, discardedAt: null, uploadedById: user.id, kind: 'export' },
+          data: { versionId: version.id },
+        });
+        if (r.count !== new Set(fileIds).size) throw new HttpError(400, 'invalid_input', 'One of the files isn’t uploaded to this job any more. Upload it again.');
+      }
+      sent = `v${n}`;
       return {
         data: { progress: null, firstSubmittedAt: job.firstSubmittedAt ?? new Date(), startedAt: job.startedAt ?? new Date() },
-        event: { type: 'submitted', tone: 'review', message: `${user.name} sent v${n} for Admin review${note ? `: ${note}` : ''}` },
+        event: { type: 'submitted', tone: 'review', message: `${user.name} sent v${n} for Admin review${fileIds.length ? ` (${fileIds.length} file${fileIds.length === 1 ? '' : 's'})` : ''}${note ? `: ${note}` : ''}` },
       };
     });
+    await stopTimers(s, { jobId: res.job.id, userId: user.id }, 'submitted');
+    await notifier.send(await notifier.staff('admin'), { type: 'review', title: `${user.name} sent ${sent} · ${res.job.client.name} ${res.job.title}`, body: 'Waiting for your review', jobId: res.job.id }, user.id);
+    return res;
   });
 
   app.post('/jobs/:id/approve', { preHandler: requireUser(STAFF) }, async (req) => {
     const { rowVersion, note, reasons } = parse(reviewInput, req.body);
     const user = me(req);
-    return act(req, 'approve', rowVersion, async (tx, job, next) => {
+    const res = await act(req, 'approve', rowVersion, async (tx, job, next) => {
       await tx.review.create({ data: { jobId: job.id, versionId: latest(job)?.id, step: next.step!, decision: 'approved', note, reasons, decidedById: user.id } });
       const final = next.stage === 'with_client';
       return {
@@ -226,27 +285,38 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
         },
       };
     });
+    if (res.job.stage === 'superadmin_review') {
+      await notifier.send(await notifier.staff('super_admin'), { type: 'review', title: `${user.name} approved · ${res.job.client.name} ${res.job.title}`, body: 'Waiting for your review', jobId: res.job.id }, user.id);
+    }
+    return res;
   });
 
   app.post('/jobs/:id/request-changes', { preHandler: requireUser(STAFF) }, async (req) => {
     const { rowVersion, note, reasons } = parse(changesInput, req.body);
     const user = me(req);
-    return act(req, 'request_changes', rowVersion, async (tx, job, next) => {
+    const res = await act(req, 'request_changes', rowVersion, async (tx, job, next) => {
       await tx.review.create({ data: { jobId: job.id, versionId: latest(job)?.id, step: next.step!, decision: 'changes', note, reasons, decidedById: user.id } });
       return { event: { type: 'changes', tone: 'changes', message: `${user.name} requested changes on ${vLabel(job)}: ${note}` } };
     });
+    await notifier.send([res.job.assigneeId], { type: 'changes', title: `Changes needed · ${res.job.client.name} ${res.job.title}`, body: `${user.name}: ${note}`, jobId: res.job.id }, user.id);
+    return res;
   });
 
   app.post('/jobs/:id/client-reply', { preHandler: requireUser(STAFF) }, async (req) => {
     const { rowVersion, decision, note } = parse(clientReplyInput, req.body);
     const user = me(req);
     const approved = decision === 'approved';
-    return act(req, approved ? 'client_approved' : 'client_changes', rowVersion, async (tx, job) => {
+    const res = await act(req, approved ? 'client_approved' : 'client_changes', rowVersion, async (tx, job) => {
       await tx.review.create({ data: { jobId: job.id, versionId: latest(job)?.id, step: 'client', decision, note, recordedById: user.id } });
       return approved
         ? { data: { clientApprovedAt: new Date() }, event: { type: 'client_approved', tone: 'approved', message: `${user.name} recorded: ${job.client.name} approved ${vLabel(job)}` } }
         : { event: { type: 'client_changes', tone: 'changes', message: `${user.name} recorded ${job.client.name}’s changes: ${note}` } };
     });
+    if (approved) await fileApproved(req, res.job.id);
+    await notifier.send([res.job.assigneeId], approved
+      ? { type: 'client_approved', title: `Client approved · ${res.job.client.name} ${res.job.title}`, body: 'Filed to 04-Approved', jobId: res.job.id }
+      : { type: 'client_changes', title: `Client changes · ${res.job.client.name} ${res.job.title}`, body: note, jobId: res.job.id }, user.id);
+    return approved ? fresh(res.job.id) : res;
   });
 
   app.post('/jobs/:id/cancel', { preHandler: requireUser(STAFF) }, async (req) => {
@@ -257,6 +327,7 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
       event: { type: 'cancelled', tone: 'neutral', message: `${user.name} cancelled the job: ${reason}` },
     }));
     await audit(db, req, 'job_cancelled', { entity: 'job', entityId: res.job.id, after: { reason } });
+    await stopTimers(s, { jobId: res.job.id }, 'cancelled');
     return res;
   });
 
@@ -270,4 +341,23 @@ export function jobRoutes(app: FastifyInstance, db: Db) {
     await audit(db, req, 'job_reopened', { entity: 'job', entityId: res.job.id });
     return res;
   });
+
+  /** Client approved: copy the final version's files into 04-Approved. */
+  async function fileApproved(req: FastifyRequest, jobId: string) {
+    const job = await load(jobId);
+    const v = latest(job);
+    if (!v?.files.length || !job.folderPath) return;
+    try {
+      for (const f of v.files) {
+        const target = await nas.copyInto(f.nasPath, `${job.folderPath}/04-Approved`);
+        await db.file.create({
+          data: { jobId, kind: 'approved', nasPath: target, originalName: f.originalName, mime: f.mime, sizeBytes: f.sizeBytes, sha256: f.sha256, uploadedById: f.uploadedById, status: 'ready', previewPath: f.previewPath, width: f.width, height: f.height, pages: f.pages, durationS: f.durationS },
+        });
+      }
+      await db.jobEvent.create({ data: { jobId, type: 'filed', tone: 'approved', message: `Filed ${v.files.length} file${v.files.length === 1 ? '' : 's'} of v${v.number} to 04-Approved` } });
+    } catch (err) {
+      req.log.error({ err, jobId }, 'copy to 04-Approved failed');
+      await db.jobEvent.create({ data: { jobId, type: 'file_failed', tone: 'changes', message: 'Couldn’t copy the approved files to 04-Approved. Check the NAS connection.' } });
+    }
+  }
 }

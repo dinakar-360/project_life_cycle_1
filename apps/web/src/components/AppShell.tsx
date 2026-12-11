@@ -8,6 +8,7 @@ import logoLight from '../assets/logos/360bc-logo-on-light.png';
 import { studioStatus } from '../lib/present';
 import { useSession, useUser } from '../lib/session';
 import { useJobs } from '../lib/store';
+import { Bell, LiveChip } from './Bell';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './ui';
 
@@ -120,8 +121,9 @@ function TopBar() {
       <span className={`studio-chip bc-glass${status.open ? ' open' : ''}`} title="Studio hours: Mon – Sat, 10 AM – 8 PM">
         <span className="studio-chip__dot" aria-hidden="true" />{status.text}
       </span>
+      <LiveChip />
       <button type="button" className="icon-btn top-ib top-ib--theme" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
-      <button type="button" className="icon-btn top-ib" aria-label="Notifications (coming in Phase 4)" title="Notifications arrive in Phase 4"><Icon name="bell" size={18} /></button>
+      <Bell />
       <ProfileMenu />
     </div>
   );

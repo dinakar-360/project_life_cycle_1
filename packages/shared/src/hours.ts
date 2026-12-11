@@ -71,6 +71,15 @@ export function addWorkingHours(from: Date, workHours: number, hours = DEFAULT_H
   throw new Error('No working hours found in the next 400 days');
 }
 
+/** The studio's working window for the India-time day containing `at`, or null on a holiday / day off. */
+export function workWindow(at: Date, hours = DEFAULT_HOURS, overrides: Overrides = {}): { start: Date; end: Date } | null {
+  const w = windowFor(at.getTime(), hours, overrides);
+  return w ? { start: new Date(w[0]), end: new Date(w[1]) } : null;
+}
+
+/** India-time date key "YYYY-MM-DD" for an instant. */
+export const istDayKey = (at: Date) => local(at.getTime()).key;
+
 /** Studio minutes between two instants (for turnaround statistics). */
 export function workingMinutesBetween(a: Date, b: Date, hours = DEFAULT_HOURS, overrides: Overrides = {}): number {
   let total = 0;

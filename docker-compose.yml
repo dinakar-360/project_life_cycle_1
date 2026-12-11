@@ -37,7 +37,11 @@ services:
       DATABASE_URL: postgresql://cycle360:${DB_PASSWORD}@db:5432/cycle360
       COOKIE_SECURE: "true"
       TZ: Asia/Kolkata
-    # Phase 4 mounts the NAS share here:  - /mnt/nas/Studio:/studio
+      NAS_ROOT: /nas
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-2048}
+    volumes:
+      # The NAS share mounted on the server PC (docs/SERVER_PC_SETUP.md, step 3). Job folders live in its Jobs folder.
+      - ${NAS_PATH:-./nas-dev}:/nas
 
   caddy:
     image: caddy:2-alpine

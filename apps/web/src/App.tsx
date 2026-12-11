@@ -4,6 +4,7 @@ import type { Role } from '@cycle360/shared';
 import { AppShell, Blobs } from './components/AppShell';
 import { ToastProvider } from './components/ui';
 import { SessionProvider, useSession } from './lib/session';
+import { LiveProvider } from './lib/live';
 import { JobsProvider } from './lib/store';
 import { Account } from './pages/Account';
 import { AdminHome } from './pages/AdminHome';
@@ -13,10 +14,10 @@ import { ComingSoon } from './pages/ComingSoon';
 import { DesignerHome } from './pages/DesignerHome';
 import { JobBoard } from './pages/JobBoard';
 import { Login } from './pages/Login';
-import { Phase4Samples } from './pages/Phase4Samples';
 import { PremiumSamples } from './pages/PremiumSamples';
 import { SuperAdminHome } from './pages/SuperAdminHome';
 import { Team } from './pages/Team';
+import { TimeLog } from './pages/TimeLog';
 
 const STAFF: Role[] = ['admin', 'super_admin'];
 const MEMBERS: Role[] = ['member'];
@@ -60,19 +61,18 @@ export default function App() {
             <Routes>
               {import.meta.env.DEV && <Route path="/samples/premium" element={<PremiumSamples />} />}
               <Route path="/login" element={<Login />} />
-              <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+              <Route element={<RequireAuth><LiveProvider><AppShell /></LiveProvider></RequireAuth>}>
                 <Route index element={<Home />} />
                 <Route path="jobs" element={<JobBoard />} />
                 <Route path="approvals" element={<Only roles={STAFF}><Approvals /></Only>} />
                 <Route path="approvals/:id" element={<ApprovalDetail />} />
                 <Route path="team" element={<Only roles={STAFF}><Team /></Only>} />
                 <Route path="account" element={<Account />} />
-                {import.meta.env.DEV && <Route path="samples/phase4" element={<Phase4Samples />} />}
-                <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 4" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
+                <Route path="clients" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Clients" text="Every client with its jobs, contacts, brand colours (used by the report templates) and NAS folder." /></Only>} />
                 <Route path="stats" element={<Only roles={STAFF}><ComingSoon phase="Phase 5" title="Statistics" text="Day, week, month and year views of delivered, ongoing, pending and cancelled jobs, calculated from real data." /></Only>} />
                 <Route path="reports" element={<ReportsSoon />} />
                 <Route path="upload" element={<Only roles={MEMBERS}><Navigate to="/#upload" replace /></Only>} />
-                <Route path="time" element={<Only roles={MEMBERS}><ComingSoon phase="Phase 4" title="Time log" text="Your timer sessions per job, shift hours and extended rush days." /></Only>} />
+                <Route path="time" element={<Only roles={MEMBERS}><TimeLog /></Only>} />
                 <Route path="my-stats" element={<Only roles={MEMBERS}><ComingSoon phase="Phase 5" title="My stats" text="Your delivered jobs, average time, first-time approvals and rating. Only you, the Admin and the Super Admin see these." /></Only>} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

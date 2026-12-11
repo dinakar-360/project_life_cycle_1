@@ -32,7 +32,23 @@ export interface UserDTO {
 export interface ClientDTO { id: string; name: string; adminApprovalEnough: boolean }
 export interface JobTypeDTO { id: string; name: string; code: string; defaultHours: number }
 
-export interface VersionDTO { n: number; round: number; note: string; uploadedAt: string; uploadedBy: string }
+export type FileStatus = 'processing' | 'ready' | 'failed';
+export interface FileDTO {
+  id: string; name: string; mime: string; size: number; status: FileStatus; kind: 'brief' | 'export' | 'preview' | 'approved' | 'report';
+  hasPreview: boolean; width: number | null; height: number | null; pages: number | null; durationS: number | null; createdAt: string;
+}
+export interface VersionDTO { n: number; round: number; note: string; uploadedAt: string; uploadedBy: string; files: FileDTO[] }
+export interface TimeEntryDTO {
+  id: string; jobId: string; job: string; client: string; userId: string; userName: string;
+  startedAt: string; endedAt: string | null; source: 'timer' | 'manual'; note: string | null; stopReason: string | null; minutes: number;
+}
+export interface NotificationDTO { id: string; type: string; title: string; body: string; jobId: string | null; readAt: string | null; createdAt: string }
+/** Live events pushed over Server-Sent Events. */
+export type LiveEvent =
+  | { type: 'job.changed'; jobId: string }
+  | { type: 'file.ready'; jobId: string; fileId: string }
+  | { type: 'notification.new'; notification: NotificationDTO }
+  | { type: 'timer.changed'; userId: string };
 export interface ReviewDTO {
   step: ReviewStep;
   decision: 'approved' | 'changes';
@@ -67,6 +83,10 @@ export interface JobDTO {
   rowVersion: number;
   timeSpentMin: number;
   versions: VersionDTO[];
+  /** Files uploaded for the next version and not sent yet (assignee's view). */
+  pendingFiles: FileDTO[];
+  /** Job folder under the NAS root, e.g. 2026/12-Dec/RLD/Hem/09-Digital-zone-flyer */
+  folder: string;
   reviews: ReviewDTO[];
   events: EventDTO[];
 }

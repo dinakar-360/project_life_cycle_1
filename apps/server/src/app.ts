@@ -10,6 +10,15 @@ import { registerSessions } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
 import { errorHandler } from './errors.ts';
+import { LiveHub } from './live.ts';
+import { Nas } from './nas.ts';
+import { Notifier } from './notify.ts';
+import { Previews } from './previews.ts';
+import { fileRoutes } from './routes/files.ts';
+import { liveRoutes } from './routes/live.ts';
+import { timeRoutes } from './routes/time.ts';
+import { Scheduler } from './scheduler.ts';
+import type { Services } from './services.ts';
 import { authRoutes } from './routes/auth.ts';
 import { jobRoutes } from './routes/jobs.ts';
 import { userRoutes } from './routes/users.ts';
@@ -23,8 +32,22 @@ export async function buildApp(config: Config, db: Db) {
     trustProxy: true, // behind Caddy
     bodyLimit: 1024 * 1024,
     connectionTimeout: 30_000,
-    requestTimeout: 60_000,
+    requestTimeout: 0, // big uploads over the VPN can take minutes; idle sockets still time out
   });
+
+  const hub = new LiveHub();
+  const nas = new Nas(config.NAS_ROOT, config.NODE_ENV === 'production');
+  const services: Services = {
+    db, hub,
+    nas,
+    notifier: new Notifier(db, hub),
+    previews: new Previews(db, nas, hub, app.log),
+    maxUploadBytes: config.UPLOAD_MAX_MB * 1024 * 1024,
+  };
+  const scheduler = new Scheduler(services, app.log);
+  app.decorate('services', services);
+  app.decorate('scheduler', scheduler);
+  app.addHook('onClose', async () => { scheduler.stop(); hub.close(); await services.previews.idle(); });
 
   app.setErrorHandler(errorHandler);
   await app.register(helmet, {
@@ -35,6 +58,7 @@ export async function buildApp(config: Config, db: Db) {
         styleSrc: ["'self'", "'unsafe-inline'"], // React inline style attributes
         imgSrc: ["'self'", 'data:', 'blob:'],
         connectSrc: ["'self'"],
+        mediaSrc: ["'self'", 'blob:'],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
@@ -56,7 +80,10 @@ export async function buildApp(config: Config, db: Db) {
     });
     authRoutes(api, db, config.COOKIE_SECURE, config.LOGIN_RATE_LIMIT);
     userRoutes(api, db);
-    jobRoutes(api, db);
+    jobRoutes(api, services);
+    fileRoutes(api, services);
+    timeRoutes(api, services);
+    liveRoutes(api, services);
   }, { prefix: '/api/v1' });
 
   // Production: serve the built web app, with every non-API path falling back to index.html.
@@ -72,4 +99,8 @@ export async function buildApp(config: Config, db: Db) {
   }
 
   return app;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance { services: Services; scheduler: Scheduler }
 }

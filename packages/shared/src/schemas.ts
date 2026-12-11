@@ -69,7 +69,15 @@ export const updateJobInput = z.object({
 }).strict();
 
 export const actionInput = z.object({ ...versioned });
-export const submitInput = z.object({ ...versioned, note: note.default('') });
+export const submitInput = z.object({ ...versioned, note: note.default(''), fileIds: z.array(z.string().uuid()).max(30).default([]) });
+const isoTime = z.string().datetime({ offset: true, message: 'Pick a valid time' });
+export const timeStartInput = z.object({ jobId: z.string().uuid('Pick a job') });
+export const manualTimeInput = z.object({
+  jobId: z.string().uuid('Pick a job'), from: isoTime, to: isoTime,
+  note: z.string().trim().min(3, 'Say why the time was missed').max(300),
+});
+export const timeQuery = z.object({ user: z.string().uuid().optional(), from: isoTime.optional(), to: isoTime.optional() });
+export const readNotificationsInput = z.object({ ids: z.array(z.string().uuid()).max(200).optional() });
 export const reviewInput = z.object({
   ...versioned,
   note: note.default(''),
